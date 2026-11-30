@@ -36,13 +36,19 @@ public final class Announcer {
             Composite oc = g.getComposite();
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a));
             g.setColor(new Color(0, 0, 0, 150)); g.fillRect(0, H / 2 - 74, W, 120);
-            g.setFont(Fonts.HUGE); Util.ctext(g, cardTitle, W / 2, H / 2, cardColor);
-            g.setFont(Fonts.CINEMATIC); Util.ctext(g, cardSub, W / 2, H / 2 + 34, new Color(220, 210, 190));
+            g.setFont(fit(g, Fonts.HUGE, cardTitle, W - 60)); Util.ctext(g, cardTitle, W / 2, H / 2, cardColor);
+            g.setFont(fit(g, Fonts.CINEMATIC, cardSub, W - 60)); Util.ctext(g, cardSub, W / 2, H / 2 + 34, new Color(220, 210, 190));
             g.setComposite(oc);
         } else if (bannerTimer > 0 && banner != null) {
             g.setFont(Fonts.XL); Util.ctext(g, banner, W / 2, 160, Util.alpha(bannerColor, (int) (255 * Math.min(1, bannerTimer * 2))));
         }
         renderMedal(g, 120);
+    }
+
+    /** Returns {@code base}, shrunk if needed so that {@code s} fits within {@code maxW} pixels. */
+    private static Font fit(Graphics2D g, Font base, String s, int maxW) {
+        int w = g.getFontMetrics(base).stringWidth(s);
+        return w <= maxW ? base : base.deriveFont(base.getSize2D() * maxW / w);
     }
 
     /** @param targetY where the pop-up comes to rest (it slides down from above). */
