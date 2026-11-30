@@ -19,7 +19,7 @@ public final class Tank extends Boss {
     private static final float SLAM_RADIUS = 175;
 
     public Tank(float x, float y, float hpMul) {
-        super("THE TANK", "Seismic-class infected", BossSprite.TANK, x, y, 40, 2300 * hpMul, 15);
+        super("THE TANK", "Seismic-class infected  -  once the mall's strongman mascot", BossSprite.TANK, x, y, 40, 2300 * hpMul, 15);
     }
 
     @Override
@@ -28,13 +28,14 @@ public final class Tank extends Boss {
         float frac = getHealthFraction();
         if (pending == Attack.NONE) {
             chase(w, frac < 0.5f ? 64 : 54, dt, dx, dy, d);
-            if (slamCooldown <= 0 && d < 160) { pending = Attack.SLAM; windup = 0.9f; slamX = getX(); slamY = getY(); attackPose(0.9f); w.audio().play("roar", 0.6f, 0.8f); }
-            else if (thumperCooldown <= 0 && d < 480) { pending = Attack.THUMPERS; windup = 0.5f; attackPose(0.5f); }
-            else if (throwCooldown <= 0 && canSeePlayer() && d > 140) { pending = Attack.THROW; windup = 0.6f; attackPose(0.6f); }
+            if (slamCooldown <= 0 && d < 160) { pending = Attack.SLAM; windup = 0.9f; slamX = getX(); slamY = getY(); perform(BossAction.SLAM, 1.64f); w.audio().play("roar", 0.6f, 0.8f); }
+            else if (thumperCooldown <= 0 && d < 480) { pending = Attack.THUMPERS; windup = 0.5f; perform(BossAction.ROAR, 0.9f); }
+            else if (throwCooldown <= 0 && canSeePlayer() && d > 140) { pending = Attack.THROW; windup = 0.6f; perform(BossAction.THROW, 1.2f); }
             return;
         }
         faceToward((float) Math.atan2(dy, dx), 3 * dt);
         windup -= dt;
+        pose().setCustom(pending == Attack.THROW && windup > 0 ? Math.min(1, pose().getCustom() + dt * 4) : 0);
         if (windup > 0) return;
         if (pending == Attack.SLAM) {
             w.particles().spawn(ParticleType.RING, slamX, slamY, 0, 0, 0.45f, SLAM_RADIUS, new Color(255, 200, 150));

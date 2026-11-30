@@ -14,11 +14,9 @@ import java.util.Random;
  * Internal arrays are private; callers ask for frames through typed methods (encapsulation).
  */
 public final class Assets {
-    // Internal indices (match the enum ordinals of ZombieSprite / BossSprite).
+    // Internal indices (match the enum ordinals of ZombieSprite). Boss bodies are drawn live by BossPainter subclasses.
     private static final class Z { static final int WALKER = 0, RUNNER = 1, BRUTE = 2, SPITTER = 3, EXPLODER = 4, CRAWLER = 5, SOLDIER = 6, SPIDERLING = 7, N = 8;
         static final int[] SIZE = {48, 48, 84, 54, 60, 44, 48, 40}; }
-    private static final class BT { static final int CENSER = 0, TANK = 1, BROOD = 2, S13 = 3, GRAVES = 4, SHEPHERD = 5, MAESTRO = 6, N = 7;
-        static final int[] SIZE = {108, 136, 150, 96, 140, 172, 112}; }
     private static final class IK { static final int RADIO = 0, FUEL = 1, SURVIVOR = 2, GENERATOR = 3, DRIVE = 4, TRANSMITTER = 5, NODE = 6, SAMPLE = 7, EXIT = 8; }
     private static final class PK { static final int CASH = 0, AMMO = 1, HEALTH = 2, GRENADE = 3, MAGNET = 4; }
 
@@ -27,9 +25,6 @@ public final class Assets {
     private BufferedImage[] legs = new BufferedImage[8], survivor = new BufferedImage[4];
     private BufferedImage torso, torsoFlash;
     private final BufferedImage[][][] zf = new BufferedImage[Z.N][3][8], zff = new BufferedImage[Z.N][3][8];
-    private final BufferedImage[][] bm = new BufferedImage[BT.N][8], ba = new BufferedImage[BT.N][8], bf = new BufferedImage[BT.N][8];
-    private int broodLegs = 6;
-    private final BufferedImage[][][] broodFrames = new BufferedImage[3][7][8];   // [normal/attack/flash][legs][frame]
     private final BufferedImage[] canopy = new BufferedImage[6];
     private final BufferedImage[] itemImg = new BufferedImage[9], pickImg = new BufferedImage[5];
     private BufferedImage vignette, redVig;
@@ -65,27 +60,6 @@ public final class Assets {
                 zf[t][v][f] = im; zff[t][v][f] = Util.flash(im);
             }
         }
-        for (int b = 0; b < BT.N; b++) for (int f = 0; f < 8; f++) {
-            int S = BT.SIZE[b];
-            for (int a = 0; a < 2; a++) {
-                BufferedImage im = Util.img(S, S);
-                Graphics2D g = Util.g(im); g.translate(S / 2, S / 2);
-                drawBoss(g, b, f / 8.0 * Math.PI * 2, a == 1, new Random(b * 77 + 5));
-                g.dispose();
-                if (a == 0) { bm[b][f] = im; bf[b][f] = Util.flash(im); } else ba[b][f] = im;
-            }
-        }
-        for (int legs = 0; legs <= 6; legs++) for (int f = 0; f < 8; f++) for (int a = 0; a < 2; a++) {
-            broodLegs = legs;
-            int S = BT.SIZE[BT.BROOD];
-            BufferedImage im = Util.img(S, S);
-            Graphics2D g = Util.g(im); g.translate(S / 2, S / 2);
-            drawBoss(g, BT.BROOD, f / 8.0 * Math.PI * 2, a == 1, new Random(BT.BROOD * 77 + 5));
-            g.dispose();
-            broodFrames[a][legs][f] = im;
-            if (a == 0) broodFrames[2][legs][f] = Util.flash(im);
-        }
-        broodLegs = 6;
         for (int f = 0; f < 4; f++) {
             BufferedImage im = Util.img(48, 48); Graphics2D g = Util.g(im); g.translate(24, 24);
             drawSurvivor(g, f / 4.0 * Math.PI * 2); g.dispose(); survivor[f] = im;
@@ -226,6 +200,37 @@ public final class Assets {
                     g.setColor(new Color(0, 0, 0, 70)); g.fillRect(x + 1, y + 1, s, s);
                     g.setColor(new Color(120 + r.nextInt(30), 116 + r.nextInt(25), 108 + r.nextInt(20))); g.fillRect(x, y, s, s);
                 }
+                g.dispose(); break;
+            case Tile.COURT:
+                Util.noise(im, new Color(56, 96, 70), 4, r); g = Util.g(im);
+                if (r.nextInt(3) == 0) { g.setColor(new Color(40, 70, 50, 90)); Util.oval(g, r.nextInt(32), r.nextInt(32), 6, 4); }
+                g.dispose(); break;
+            case Tile.MARBLE:
+                Util.noise(im, new Color(196, 190, 180), 3, r); g = Util.g(im);
+                g.setColor(new Color(160, 154, 146)); g.drawLine(0, 0, 31, 0); g.drawLine(0, 0, 0, 31);
+                g.setColor(new Color(150, 146, 140, 90)); g.setStroke(new BasicStroke(1f));
+                for (int k = 0; k < 2; k++) { int x = r.nextInt(32), y = r.nextInt(32); g.drawLine(x, y, x + r.nextInt(16) - 8, y + r.nextInt(16) - 8); }
+                g.setColor(new Color(255, 255, 255, 50)); g.fillRect(2, 2, 12, 2);
+                g.dispose(); break;
+            case Tile.SOIL:
+                Util.noise(im, new Color(52, 46, 38), 10, r); g = Util.g(im);
+                for (int i = 0; i < 14; i++) { int x = r.nextInt(32), y = r.nextInt(32); g.setColor(r.nextBoolean() ? new Color(70, 72, 44) : new Color(60, 54, 36)); g.drawLine(x, y, x + r.nextInt(3) - 1, y - 2 - r.nextInt(2)); }
+                if (r.nextInt(3) == 0) { g.setColor(new Color(34, 28, 22, 120)); Util.oval(g, r.nextInt(32), r.nextInt(32), 5, 3); }
+                g.dispose(); break;
+            case Tile.GRAVEL:
+                Util.noise(im, new Color(108, 102, 94), 12, r); g = Util.g(im);
+                for (int i = 0; i < 26; i++) { g.setColor(new Color(130 + r.nextInt(40), 124 + r.nextInt(34), 112 + r.nextInt(30))); g.fillRect(r.nextInt(31), r.nextInt(31), 2, 2); }
+                g.dispose(); break;
+            case Tile.CLASSROOM:
+                Util.noise(im, new Color(140, 56, 48), 5, r); g = Util.g(im);
+                g.setColor(new Color(110, 40, 34)); g.drawLine(0, 0, 31, 0); g.drawLine(0, 0, 0, 31);
+                if (r.nextInt(3) == 0) { g.setColor(new Color(90, 30, 24, 120)); Util.oval(g, r.nextInt(32), r.nextInt(32), 6, 4); }
+                g.dispose(); break;
+            case Tile.STONE:
+                Util.noise(im, new Color(96, 92, 86), 6, r); g = Util.g(im);
+                g.setColor(new Color(64, 60, 56));
+                g.drawLine(0, 0, 31, 0); g.drawLine(0, 15, 31, 15); g.drawLine((v * 9) % 32, 0, (v * 9) % 32, 15); g.drawLine((v * 9 + 16) % 32, 16, (v * 9 + 16) % 32, 31);
+                if (r.nextInt(2) == 0) { g.setColor(new Color(70, 90, 60, 80)); Util.oval(g, r.nextInt(32), r.nextInt(32), 4, 3); }
                 g.dispose(); break;
             default:
                 Util.noise(im, new Color(80, 80, 80), 8, r);
@@ -415,237 +420,6 @@ public final class Assets {
         g.setColor(new Color(80, 50, 30)); g.fill(new Arc2D.Double(-5, -7, 14, 14, 70, 220, Arc2D.CHORD));
     }
 
-    private void drawBoss(Graphics2D g, int type, double ph, boolean atk, Random r) {
-        double s = Math.sin(ph), c = Math.cos(ph);
-        Color boots = new Color(28, 24, 22);
-        switch (type) {
-            case BT.CENSER: {
-                // Hooded plague-priest swinging a smoking censer on a chain.
-                Color robe = new Color(66, 74, 58), robeDark = new Color(38, 44, 34), bone = new Color(206, 200, 182);
-                g.setColor(new Color(30, 26, 22));
-                Util.oval(g, s * 10 + 4, -11, 7, 5); Util.oval(g, -s * 10 + 4, 11, 7, 5);
-                // left arm: bony hand clutching prayer beads
-                limb(g, 0, -22, 20 + s * 3, -22, robe, bone, 7f);
-                g.setColor(new Color(120, 30, 30)); for (int k = 0; k < 5; k++) Util.oval(g, 18 + s * 3 + k * 2.4, -16 - k * 1.6, 1.7, 1.7);
-                // right arm + chain + censer
-                double hx = atk ? 26 : 14, hy = atk ? 10 : 24;
-                limb(g, 0, 22, hx, hy, robe, bone, 7f);
-                double swing = atk ? -0.9 : Math.sin(ph) * 0.6;
-                double cx = hx + Math.cos(swing) * 22, cy = hy + 8 + Math.sin(swing) * 14 + (atk ? -14 : 6);
-                g.setColor(new Color(150, 140, 110)); g.setStroke(new BasicStroke(1.6f));
-                for (int k = 0; k <= 6; k++) Util.oval(g, hx + (cx - hx) * k / 6.0, hy + (cy - hy) * k / 6.0, 1.3, 1.3);
-                for (int k = 0; k < 4; k++) {
-                    g.setColor(new Color(120, 200, 80, 70 - k * 12));
-                    Util.oval(g, cx - 6 - k * 6 + Math.sin(ph + k) * 3, cy - 3 - k * 3, 6 + k * 3, 5 + k * 2);
-                }
-                g.setPaint(new RadialGradientPaint((float) cx - 2, (float) cy - 2, 9, new float[]{0, 1}, new Color[]{new Color(214, 176, 90), new Color(110, 80, 34)}));
-                Util.oval(g, cx, cy, 7.5, 7.5);
-                g.setColor(new Color(60, 44, 20)); g.setStroke(new BasicStroke(1.2f)); g.draw(new Ellipse2D.Double(cx - 7.5, cy - 7.5, 15, 15));
-                g.setColor(new Color(170, 255, 110)); for (int k = 0; k < 4; k++) Util.oval(g, cx + Math.cos(k * 1.57 + ph) * 4, cy + Math.sin(k * 1.57 + ph) * 4, 1.3, 1.3);
-                // tattered robe body
-                Path2D body = new Path2D.Double();
-                Random rr = new Random(7);
-                for (int k = 0; k <= 22; k++) {
-                    double an = k / 22.0 * Math.PI * 2, rad = (k % 2 == 0 ? 1 : 0.9) * (an > Math.PI * 0.6 && an < Math.PI * 1.4 ? 1.08 : 1.0);
-                    double px = Math.cos(an) * 23 * rad + (rr.nextDouble() - 0.5) * 2, py = Math.sin(an) * 28 * rad + (rr.nextDouble() - 0.5) * 2;
-                    if (k == 0) body.moveTo(px, py); else body.lineTo(px, py);
-                }
-                body.closePath();
-                g.setPaint(new GradientPaint(-22, -26, Util.shade(robe, 1.15), 22, 26, robeDark)); g.fill(body);
-                g.setColor(new Color(24, 28, 22)); g.setStroke(new BasicStroke(1.6f)); g.draw(body);
-                g.setColor(new Color(150, 120, 60)); g.setStroke(new BasicStroke(2.2f)); Util.line(g, -4, -24, -4, 24);
-                g.setColor(new Color(110, 90, 50)); g.fillRect(-9, -3, 10, 6);
-                // candles on the shoulders
-                for (int sgn = -1; sgn <= 1; sgn += 2) {
-                    g.setColor(new Color(230, 222, 196)); g.fillRoundRect(-12, sgn * 17 - 3, 7, 6, 3, 3);
-                    g.setColor(new Color(255, 200, 90, 220)); Util.oval(g, -13, sgn * 17, 2.2 + Math.sin(ph * 3 + sgn) * 0.6, 1.6);
-                }
-                // hood with a gaunt face
-                g.setColor(robeDark); Util.oval(g, 9, 0, 13, 13);
-                g.setColor(new Color(20, 22, 18)); Util.oval(g, 13, 0, 8.5, 8.5);
-                g.setColor(new Color(150, 150, 136)); Util.oval(g, 16, 0, 5.5, 6.5);
-                g.setColor(new Color(170, 255, 110)); Util.oval(g, 19, -2.6, 1.5, 1.2); Util.oval(g, 19, 2.6, 1.5, 1.2);
-                g.setColor(Util.shade(robeDark, 0.7)); g.setStroke(new BasicStroke(1.4f)); g.draw(new Ellipse2D.Double(-4, -13, 26, 26));
-                break;
-            }
-            case BT.TANK: {
-                Color skin = new Color(128, 124, 108);
-                leg(g, -10, -14, -10 + s * 7, -18, 14f, new Color(60, 56, 50), boots); leg(g, -10, 14, -10 - s * 7, 18, 14f, new Color(60, 56, 50), boots);
-                double ax = atk ? -8 : 36 + s * 4, ay = atk ? 44 : 28;
-                limb(g, 2, -30, ax, -ay, skin, skin, 20f);
-                limb(g, 2, 30, atk ? -8 : 36 - s * 4, ay, skin, skin, 20f);
-                g.setColor(Util.shade(skin, 0.7)); Util.oval(g, ax + 2, -ay, 12, 12); Util.oval(g, (atk ? -8 : 36 - s * 4) + 2, ay, 12, 12);
-                g.setPaint(new GradientPaint(-30, -36, Util.shade(skin, 1.15), 30, 36, Util.shade(skin, 0.6))); Util.oval(g, 0, 0, 30, 36);
-                for (int k = 0; k < 14; k++) {
-                    g.setColor(Util.shade(skin, 0.6 + r.nextDouble() * 0.5));
-                    Util.oval(g, -22 + r.nextInt(40), -28 + r.nextInt(56), 3 + r.nextInt(5), 3 + r.nextInt(4));
-                }
-                g.setColor(Util.shade(skin, 0.45)); g.setStroke(new BasicStroke(2f)); Util.ring(g, 0, 0, 30, 36);
-                Util.line(g, -10, -20, 6, -8); Util.line(g, -12, 18, 4, 4);
-                if (atk) {
-                    g.setColor(new Color(100, 96, 90)); Util.oval(g, -14, 0, 20, 18);
-                    g.setColor(new Color(70, 66, 62)); g.setStroke(new BasicStroke(2f)); Util.ring(g, -14, 0, 20, 18);
-                }
-                g.setColor(Util.shade(skin, 0.9)); Util.oval(g, 24, 0, 9, 9);
-                g.setColor(new Color(255, 210, 60)); Util.oval(g, 29, -3.5, 1.8, 1.8); Util.oval(g, 29, 3.5, 1.8, 1.8);
-                break;
-            }
-            case BT.BROOD: {
-                Color leg = new Color(64, 30, 64);
-                for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 3; i++) {
-                    double bx = 10 - i * 14, by = side * 16, phi = ph + i * 2.1 + (side > 0 ? Math.PI : 0);
-                    int legId = (2 - i) * 2 + (side > 0 ? 1 : 0);          // back legs are lost first
-                    if (legId >= broodLegs) {
-                        g.setColor(leg); g.setStroke(Util.st(6)); Util.line(g, bx, by, bx + 5, by + side * 9);
-                        g.setColor(new Color(170, 30, 40)); Util.oval(g, bx + 5, by + side * 9, 3.5, 3.5);
-                        continue;
-                    }
-                    double kx = bx + 10 + Math.sin(phi) * 7, ky = side * 46;
-                    double fx = bx + 24 + Math.sin(phi + 0.8) * 9 - i * 6, fy = side * (62 - i * 2);
-                    g.setColor(leg); g.setStroke(Util.st(6)); Util.line(g, bx, by, kx, ky);
-                    g.setStroke(Util.st(4)); Util.line(g, kx, ky, fx, fy);
-                    g.setColor(new Color(30, 10, 30)); Util.oval(g, fx, fy, 2.5, 2.5);
-                }
-                double pul = 1 + 0.05 * Math.sin(ph * 2);
-                g.setPaint(new RadialGradientPaint(-26, -6, 40, new float[]{0, 1}, new Color[]{new Color(150, 90, 150), new Color(60, 30, 70)}));
-                Util.oval(g, -26, 0, 34 * pul, 30 * pul);
-                g.setColor(new Color(110, 40, 90)); g.setStroke(new BasicStroke(1.4f));
-                for (int k = 0; k < 6; k++) Util.line(g, -26, 0, -26 + Math.cos(k) * 30, Math.sin(k) * 26);
-                for (int k = 0; k < 7; k++) {
-                    double ex = -40 + r.nextInt(30), ey = -18 + r.nextInt(36), er = 3 + r.nextInt(3);
-                    g.setPaint(new RadialGradientPaint((float) ex, (float) ey, (float) (er * 1.4), new float[]{0, 1}, new Color[]{new Color(255, 250, 160), new Color(200, 170, 40)}));
-                    Util.oval(g, ex, ey, er, er);
-                }
-                g.setColor(new Color(40, 20, 44)); g.setStroke(new BasicStroke(2f)); Util.ring(g, -26, 0, 34 * pul, 30 * pul);
-                g.setPaint(new GradientPaint(0, -16, new Color(90, 50, 90), 20, 16, new Color(40, 20, 44))); Util.oval(g, 10, 0, 18, 16);
-                g.setColor(new Color(70, 36, 74)); Util.oval(g, 30, 0, 10, 10);
-                double mo = atk ? 9 : 4;
-                g.setColor(new Color(220, 210, 190)); g.setStroke(Util.st(3));
-                g.draw(new QuadCurve2D.Double(36, -4, 46, -mo - 4, 50, -2)); g.draw(new QuadCurve2D.Double(36, 4, 46, mo + 4, 50, 2));
-                g.setColor(new Color(255, 40, 40));
-                Util.oval(g, 35, -5, 1.8, 1.8); Util.oval(g, 35, 5, 1.8, 1.8); Util.oval(g, 33, -2, 1.5, 1.5); Util.oval(g, 33, 2, 1.5, 1.5);
-                break;
-            }
-            case BT.S13: {
-                Color skin = new Color(176, 190, 206);
-                leg(g, 0, -6, s * 11, -7, 6f, new Color(50, 56, 66), boots); leg(g, 0, 6, -s * 11, 7, 6f, new Color(50, 56, 66), boots);
-                double hx1 = atk ? 14 : 28 + s * 4, hy1 = atk ? -32 : -14, hx2 = atk ? 14 : 28 - s * 4, hy2 = atk ? 32 : 14;
-                limb(g, 0, -11, hx1, hy1, skin, skin, 5f); limb(g, 0, 11, hx2, hy2, skin, skin, 5f);
-                g.setColor(new Color(240, 250, 255)); g.setStroke(Util.st(1.6f));
-                for (int k = -1; k <= 1; k++) { Util.line(g, hx1, hy1, hx1 + 9, hy1 + k * 3); Util.line(g, hx2, hy2, hx2 + 9, hy2 + k * 3); }
-                g.setPaint(new GradientPaint(-9, -14, Util.shade(skin, 1.1), 9, 14, Util.shade(skin, 0.65))); Util.oval(g, 0, 0, 9, 14);
-                g.setColor(new Color(40, 44, 52)); g.setStroke(new BasicStroke(2.2f)); Util.line(g, -6, -11, 6, 11); Util.line(g, -6, 11, 6, -11);
-                g.setColor(new Color(80, 230, 255)); g.setStroke(Util.st(2f)); Util.line(g, -7, -8, -7, 8); Util.line(g, -3, -10, -3, 10);
-                g.setColor(skin); Util.oval(g, 7, 0, 8, 6);
-                g.setColor(new Color(120, 240, 255)); Util.oval(g, 12, -2.5, 1.8, 1.4); Util.oval(g, 12, 2.5, 1.8, 1.4);
-                g.setColor(Util.shade(skin, 0.5)); g.setStroke(new BasicStroke(1f)); Util.ring(g, 7, 0, 8, 6);
-                break;
-            }
-            case BT.GRAVES: {
-                // Redesign: hulking mutated officer - armored, crimson growths, bone blades, minigun, red-eyed gas mask.
-                Color armor = new Color(44, 50, 40), armorHi = new Color(84, 92, 70), flesh = new Color(146, 28, 38), fleshHi = new Color(214, 76, 62);
-                Color bone = new Color(228, 216, 190), gun = new Color(56, 58, 64);
-                leg(g, -2, -14, s * 10 - 2, -16, 14f, new Color(36, 40, 32), boots); leg(g, -2, 14, -s * 10 - 2, 16, 14f, new Color(36, 40, 32), boots);
-                // ammo drum + feed belt
-                g.setColor(new Color(50, 52, 56)); Util.oval(g, -30, 16, 13, 13);
-                g.setColor(new Color(80, 82, 88)); g.setStroke(new BasicStroke(2f)); Util.ring(g, -30, 16, 13, 13);
-                g.setColor(new Color(214, 170, 70)); for (int k = 0; k < 9; k++) Util.oval(g, -22 + k * 4.2, 22 + Math.sin(k + ph) * 1.5, 1.8, 2.4);
-                // mutated claw arm
-                double cx = 36 + s * 4, cy = -32;
-                limb(g, 0, -28, cx, cy, flesh, flesh, 17f);
-                g.setColor(fleshHi); Util.oval(g, 14, -32, 7, 6); Util.oval(g, 24, -34, 5, 5);
-                g.setColor(new Color(255, 120, 60, 200)); g.setStroke(new BasicStroke(1.5f)); Util.line(g, 6, -30, 30, -34);
-                g.setColor(bone);
-                for (int k = -1; k <= 1; k++) {
-                    Path2D blade = new Path2D.Double();
-                    blade.moveTo(cx + 2, cy + k * 6 - 3); blade.quadTo(cx + 16, cy + k * 9, cx + 26 + Math.abs(k) * -4, cy + k * 12); blade.lineTo(cx + 2, cy + k * 6 + 3); blade.closePath();
-                    g.fill(blade);
-                }
-                // minigun arm
-                limb(g, 0, 28, 16, 30, armor, new Color(112, 120, 104), 13f);
-                g.setPaint(new GradientPaint(12, 20, Util.shade(gun, 1.4), 12, 40, Util.shade(gun, 0.7))); g.fill(new RoundRectangle2D.Double(10, 20, 44, 20, 8, 8));
-                g.setColor(new Color(30, 30, 34)); for (int k = 0; k < 6; k++) g.fillRect(52, 21 + k * 3, 20, 2);
-                g.setColor(new Color(90, 92, 100)); g.fillRect(52, 20, 3, 20); g.fillRect(68, 20, 3, 20);
-                if (atk) { g.setPaint(new RadialGradientPaint(76, 30, 13, new float[]{0, 1}, new Color[]{new Color(255, 230, 130, 255), new Color(255, 100, 20, 0)})); Util.oval(g, 76, 30, 13, 13); }
-                // armored torso
-                g.setPaint(new GradientPaint(-25, -31, armorHi, 25, 31, Util.shade(armor, 0.7))); Util.oval(g, 0, 0, 25, 31);
-                g.setColor(new Color(30, 34, 26)); g.fill(new RoundRectangle2D.Double(-14, -30, 24, 15, 8, 8)); g.fill(new RoundRectangle2D.Double(-14, 15, 24, 15, 8, 8));
-                g.setColor(new Color(220, 180, 50)); g.fillRect(-8, -26, 8, 5);
-                g.setColor(new Color(255, 90, 50, 210)); g.setStroke(new BasicStroke(1.8f));
-                Util.line(g, -10, -8, 4, 0); Util.line(g, 4, 0, -2, 10); Util.line(g, 8, -12, 16, -4);
-                // crimson growths and bone spikes on the back
-                for (int k = 0; k < 5; k++) {
-                    double gx = -14 - (k % 2) * 6, gy = -16 + k * 8, gr = 6 + (k % 3) * 1.5 + Math.sin(ph * 2 + k) * 1.2;
-                    g.setPaint(new RadialGradientPaint((float) gx, (float) gy, (float) gr, new float[]{0, 0.5f, 1}, new Color[]{new Color(255, 170, 80), flesh, Util.shade(flesh, 0.6)}));
-                    Util.oval(g, gx, gy, gr, gr);
-                }
-                g.setColor(bone);
-                for (int k = 0; k < 3; k++) {
-                    double sy = -12 + k * 12;
-                    g.fillPolygon(new int[]{-20, -40 - k % 2 * 4, -20}, new int[]{(int) sy - 4, (int) sy, (int) sy + 4}, 3);
-                }
-                g.setColor(new Color(20, 22, 18)); g.setStroke(new BasicStroke(1.8f)); Util.ring(g, 0, 0, 25, 31);
-                // officer cap behind a cracked gas mask with burning red lenses
-                g.setColor(new Color(40, 46, 32)); g.fill(new Arc2D.Double(-1, -14, 28, 28, 100, 160, Arc2D.CHORD));
-                g.setColor(new Color(210, 170, 50)); g.setStroke(new BasicStroke(2f)); g.draw(new Arc2D.Double(1, -12, 24, 24, 110, 140, Arc2D.OPEN));
-                g.setColor(new Color(58, 60, 64)); Util.oval(g, 15, 0, 10, 11);
-                g.setColor(new Color(34, 36, 40)); Util.oval(g, 24, 0, 4, 4);
-                for (int sgn = -1; sgn <= 1; sgn += 2) {
-                    g.setPaint(new RadialGradientPaint(20, sgn * 4.5f, 5, new float[]{0, 1}, new Color[]{new Color(255, 230, 160), new Color(230, 30, 20)}));
-                    Util.oval(g, 20, sgn * 4.5, 3.3, 3.3);
-                }
-                g.setColor(new Color(180, 180, 180, 160)); g.setStroke(new BasicStroke(1f)); Util.line(g, 18, -9, 22, -3);
-                break;
-            }
-            case BT.SHEPHERD: {
-                for (int i = 0; i < 9; i++) {
-                    double a = i * Math.PI * 2 / 9 + Math.sin(ph + i) * 0.22;
-                    double L = 56 + Math.sin(ph * 2 + i * 1.3) * 12;
-                    double bx = Math.cos(a) * 26, by = Math.sin(a) * 26;
-                    double ex = Math.cos(a) * L, ey = Math.sin(a) * L;
-                    double mx = Math.cos(a + 0.5 * Math.sin(ph + i)) * L * 0.6, my = Math.sin(a + 0.5 * Math.sin(ph + i)) * L * 0.6;
-                    for (int k = 0; k < 3; k++) {
-                        g.setColor(Util.mix(new Color(110, 40, 120), new Color(40, 10, 50), k / 3.0));
-                        g.setStroke(Util.st(7 - k * 2));
-                        g.draw(new QuadCurve2D.Double(bx, by, mx, my, ex, ey));
-                    }
-                    g.setColor(new Color(230, 140, 255)); Util.oval(g, ex, ey, 2.4, 2.4);
-                }
-                double ax = atk ? 34 : 12, ay = atk ? 22 : 46;
-                limb(g, 0, -28, ax, -ay, new Color(50, 18, 60), new Color(200, 196, 210), 5f);
-                limb(g, 0, 28, ax, ay, new Color(50, 18, 60), new Color(200, 196, 210), 5f);
-                if (atk) for (int sgn = -1; sgn <= 1; sgn += 2) {
-                    g.setPaint(new RadialGradientPaint((float) ax + 4, (float) (sgn * ay), 12, new float[]{0, 1}, new Color[]{new Color(255, 200, 255, 255), new Color(200, 60, 255, 0)}));
-                    Util.oval(g, ax + 4, sgn * ay, 12, 12);
-                }
-                Path2D robe = new Path2D.Double();
-                for (int k = 0; k <= 24; k++) {
-                    double a = k / 24.0 * Math.PI * 2, rr = 34 + (k % 2 == 0 ? 3 : -2) + r.nextInt(3);
-                    if (k == 0) robe.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else robe.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-                }
-                robe.closePath();
-                g.setPaint(new RadialGradientPaint(0, 0, 38, new float[]{0, 1}, new Color[]{new Color(80, 26, 92), new Color(28, 8, 36)})); g.fill(robe);
-                g.setColor(new Color(16, 4, 20)); g.setStroke(new BasicStroke(2f)); g.draw(robe);
-                double pul = 13 + Math.sin(ph * 2) * 3;
-                g.setPaint(new RadialGradientPaint(-6, 0, (float) pul, new float[]{0, 0.5f, 1}, new Color[]{new Color(255, 230, 255), new Color(240, 80, 230), new Color(140, 20, 160, 0)}));
-                Util.oval(g, -6, 0, pul, pul);
-                g.setColor(new Color(186, 176, 200)); Util.oval(g, 16, 0, 12, 12);
-                g.setColor(new Color(240, 236, 220));
-                for (int k = 0; k < 7; k++) {
-                    double a = Math.PI * 0.55 + k * (Math.PI * 0.9 / 6);
-                    double cx2 = 16 + Math.cos(a) * 11, cy2 = Math.sin(a) * 11;
-                    Path2D sp = new Path2D.Double();
-                    sp.moveTo(cx2 + Math.cos(a + 1.4) * 3, cy2 + Math.sin(a + 1.4) * 3);
-                    sp.lineTo(16 + Math.cos(a) * 21, Math.sin(a) * 21);
-                    sp.lineTo(cx2 + Math.cos(a - 1.4) * 3, cy2 + Math.sin(a - 1.4) * 3); sp.closePath();
-                    g.fill(sp);
-                }
-                g.setColor(new Color(250, 200, 255)); Util.oval(g, 23, -4, 2.2, 2.2); Util.oval(g, 23, 4, 2.2, 2.2);
-                break;
-            }
-        }
-    }
-
     private BufferedImage makeCanopy(int kind, int v) {
         BufferedImage im = Util.img(80, 80); Graphics2D g = Util.g(im); g.translate(40, 40);
         Random r = new Random(kind * 10 + v);
@@ -754,16 +528,7 @@ public final class Assets {
     public BufferedImage playerLegs(int frame) { return legs[frame & 7]; }
     public BufferedImage playerTorso(boolean flash) { return flash ? torsoFlash : torso; }
     public BufferedImage zombie(ZombieSprite s, int variant, int frame, boolean flash) { return (flash ? zff : zf)[s.ordinal()][variant % 3][frame & 7]; }
-    public BufferedImage boss(BossSprite s, int frame, boolean attack, boolean flash) {
-        int i = s.ordinal(), f = frame & 7;
-        return flash ? bf[i][f] : attack ? ba[i][f] : bm[i][f];
-    }
     public BufferedImage survivor(int frame) { return survivor[frame & 3]; }
-    /** Broodmother frame showing only the legs she still has (0..6). */
-    public BufferedImage broodmother(int legs, int frame, boolean attack, boolean flash) {
-        int l = Math.max(0, Math.min(6, legs));
-        return broodFrames[flash ? 2 : attack ? 1 : 0][l][frame & 7];
-    }
     public BufferedImage canopy(int kind, int variant) { return canopy[kind * 2 + variant]; }
     public BufferedImage item(ItemSprite s) {
         switch (s) {

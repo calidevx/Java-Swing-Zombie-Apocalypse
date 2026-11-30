@@ -13,7 +13,7 @@ import java.awt.*;
 import java.awt.geom.AffineTransform;
 
 /**
- * Graves's deployable poison turret. INHERITANCE: it is a Creature (has health, can be shot)
+ * Abomination's deployable poison turret. INHERITANCE: it is a Creature (has health, can be shot)
  * but it never moves - it overrides update/render/onDeath with turret behaviour.
  */
 public final class ToxinSentry extends Creature {

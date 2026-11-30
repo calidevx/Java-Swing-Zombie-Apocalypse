@@ -31,7 +31,7 @@ public final class GameOverScreen extends Screen {
         float k = Math.min(1, timer / 0.8f);
         g.setColor(new Color(40, 0, 0, (int) (200 * k))); g.fillRect(0, 0, Const.WIDTH, Const.HEIGHT);
         g.setFont(Fonts.TITLE); Util.ctext(g, "YOU DIED", Const.WIDTH / 2, 260, new Color(200, 30, 30, (int) (255 * k)));
-        g.setFont(Fonts.CINEMATIC); Util.ctext(g, "The signal goes quiet... but Lena is still out there.", Const.WIDTH / 2, 320, new Color(220, 200, 190, (int) (255 * k)));
+        g.setFont(Fonts.CINEMATIC); Util.ctext(g, "The signal goes quiet... but Doc Kwak is still out there.", Const.WIDTH / 2, 320, new Color(220, 200, 190, (int) (255 * k)));
         if (timer >= 0.8f) { menu.render(g); MenuList.drawPointer(g, game.getInput()); }
     }
 }

@@ -12,6 +12,9 @@ public final class Shotgun extends Weapon {
     public Shotgun() { super("PUMP SHOTGUN", 1, 6, 36, 1.25f, 1.7f, 6, 7, 32, "shotgun"); }
 
     @Override protected Weapon newInstance() { return new Shotgun(); }
+    @Override public String getDescription() { return "Eight pellets per blast. Shreds anything that gets too close."; }
+    @Override public int[] getRatings() { return new int[]{5, 1, 1, 2}; }
+    @Override public String getTag() { return "CLOSE RANGE"; }
 
     @Override protected void fireProjectiles(GameWorld w, float x, float y, float aim, float dmg, int shotId) {
         for (int i = 0; i < PELLETS; i++) fireBullet(w, x, y, aim + Util.gauss() * 0.13f, 820, 0.32f, 13 * dmg, 70, 0, shotId);
@@ -19,9 +22,6 @@ public final class Shotgun extends Weapon {
 
     @Override public float getCrosshairSpread() { return super.getCrosshairSpread() + 6; }
 
-    @Override public void drawModel(Graphics2D g) {
-        g.setColor(new Color(96, 62, 36)); g.fillRect(3, -2, 11, 5);
-        g.setColor(new Color(46, 46, 50)); g.fillRect(12, -2, 21, 4);
-        g.setColor(new Color(116, 84, 52)); g.fillRect(17, -3, 8, 6);
-    }
+    @Override public void drawModel(Graphics2D g) { WeaponArt.shotgunTop(g); }
+    @Override public void drawProfile(Graphics2D g) { WeaponArt.shotgunSide(g); }
 }

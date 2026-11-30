@@ -7,5 +7,7 @@ public enum Faction {
     /** Exploding infected: hurt other zombies and the player, not bosses. */
     INFECTED,
     /** Boss weapons: only hurt the player. */
-    BOSS
+    BOSS,
+    /** Exploding gas tanks: hurt everyone nearby, the player included. */
+    ENVIRONMENT
 }

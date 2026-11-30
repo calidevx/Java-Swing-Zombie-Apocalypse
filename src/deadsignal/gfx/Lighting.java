@@ -17,6 +17,10 @@ import java.awt.image.BufferedImage;
  */
 public final class Lighting {
     private final BufferedImage overlay = Util.img(Const.WIDTH, Const.HEIGHT);
+    private float mapLightLevel = 1;
+
+    /** Dims every static map light (used for blackouts). */
+    public void setMapLightLevel(float level) { mapLightLevel = level; }
 
     /**
      * @param emitters dynamic lights (projectiles, items, flashes...)
@@ -44,11 +48,11 @@ public final class Lighting {
                 lg.fill(cone);
             } else cut(lg, x, y, 220, 0.9f);
         }
-        for (LightEmitter e : map.getLights()) cut(lg, e.getLightX() - sx, e.getLightY() - sy, e.getLightRadius(), e.getLightIntensity(time));
+        if (mapLightLevel > 0) for (LightEmitter e : map.getLights()) cut(lg, e.getLightX() - sx, e.getLightY() - sy, e.getLightRadius(), e.getLightIntensity(time) * mapLightLevel);
         for (LightEmitter e : emitters) cut(lg, e.getLightX() - sx, e.getLightY() - sy, e.getLightRadius(), e.getLightIntensity(time));
         lg.dispose();
         g.drawImage(overlay, 0, 0, null);
-        for (LightEmitter e : map.getLights()) glow(g, e, sx, sy);
+        if (mapLightLevel > 0) for (LightEmitter e : map.getLights()) glow(g, e, sx, sy);
         for (LightEmitter e : emitters) glow(g, e, sx, sy);
     }
 

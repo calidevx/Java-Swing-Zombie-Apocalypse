@@ -22,7 +22,7 @@ public final class TitleBackdrop {
 
     public TitleBackdrop(Assets assets) {
         this.assets = assets;
-        this.map = GameMap.create(Theme.CITY, 77, assets);
+        this.map = GameMap.create(Theme.SCHOOL, 77, assets);
         for (int i = 0; i < 9; i++) walkers.add(new float[]{Util.rf(0, Const.WIDTH), Util.rf(380, Const.HEIGHT - 20), Util.rf(18, 40), Util.ri(0, 1), Util.ri(0, 2), Util.rf(0, 8)});
     }
 

@@ -17,7 +17,7 @@ import java.util.Set;
  * grenades are capped at 9, upgrades at level 5).
  */
 public final class PlayerProfile {
-    public static final int WEAPON_SLOTS = 6, MAX_GRENADES = 9, MAX_MEDKITS = 5;
+    public static final int WEAPON_SLOTS = 8, MAX_GRENADES = 9, MAX_MEDKITS = 5;
 
     private int cash;
     private final Map<Stat, Integer> levels = new EnumMap<>(Stat.class);

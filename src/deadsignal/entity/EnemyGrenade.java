@@ -6,7 +6,7 @@ import deadsignal.gfx.Assets;
 
 import java.awt.*;
 
-/** Thrown by Colonel Graves. Shows a red warning circle and only hurts the player. */
+/** Thrown by Colonel Abomination. Shows a red warning circle and only hurts the player. */
 public final class EnemyGrenade extends Grenade {
     private static final float RADIUS = 85;
 

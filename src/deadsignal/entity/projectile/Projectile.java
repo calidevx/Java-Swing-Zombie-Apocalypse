@@ -29,7 +29,10 @@ public abstract class Projectile extends Entity {
         int steps = 2; float sdt = dt / steps;
         for (int s = 0; s < steps; s++) {
             setPosition(getX() + vx * sdt, getY() + vy * sdt);
-            if (w.getMap().isSolidAt(getX(), getY())) { onHitWall(w); remove(); return; }
+            if (w.getMap().blocksShotAt(getX(), getY())) {
+                if (friendly) w.onShotHitTile(getX(), getY());
+                onHitWall(w); remove(); return;
+            }
             if (friendly) {
                 for (Damageable d : w.getDamageables()) {
                     if (!d.isTargetable()) continue;

@@ -23,6 +23,7 @@ public final class ShadeAspect extends ShepherdAspect {
         blinkCooldown -= dt;
         if (lunge > 0) {
             lunge -= dt;
+            pose().setLean(1); pose().setCrouch(0.3f);
             moveTo(w, getX() + lx * 640 * dt, getY() + ly * 640 * dt);
             if (Util.rf() < 0.7f) w.particles().spawn(ParticleType.GLOW, getX(), getY(), 0, 0, 0.35f, 5, new Color(170, 120, 255));
             if (!lungeHit && d < getRadius() + p.getRadius() + 6) { lungeHit = true; p.hurt(18, getX(), getY(), DamageType.MELEE, w); }

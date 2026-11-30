@@ -6,7 +6,7 @@ public enum BossType {
     TANK { @Override public Boss create(float x, float y, float hp) { return new Tank(x, y, hp); } },
     BROODMOTHER { @Override public Boss create(float x, float y, float hp) { return new Broodmother(x, y, hp); } },
     SUBJECT13 { @Override public Boss create(float x, float y, float hp) { return new Subject13(x, y, hp); } },
-    GRAVES { @Override public Boss create(float x, float y, float hp) { return new Graves(x, y, hp); } },
+    ABOMINATION { @Override public Boss create(float x, float y, float hp) { return new Abomination(x, y, hp); } },
     SHEPHERD { @Override public Boss create(float x, float y, float hp) { return new Shepherd(x, y, hp); } },
     MAESTRO { @Override public Boss create(float x, float y, float hp) { return new Maestro(x, y, hp); } };
 

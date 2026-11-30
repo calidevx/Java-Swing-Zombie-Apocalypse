@@ -62,7 +62,7 @@ final class TestHarness {
                     in.simulateKey(KeyEvent.VK_A, Util.rf() < 0.3f); in.simulateKey(KeyEvent.VK_D, Util.rf() < 0.3f);
                     if (Util.rf() < 0.2f) in.simulatePress(KeyEvent.VK_SPACE);
                     if (Util.rf() < 0.05f) in.simulatePress(KeyEvent.VK_G);
-                    if (Util.rf() < 0.1f) in.simulatePress(KeyEvent.VK_1 + Util.ri(0, 5));
+                    if (Util.rf() < 0.1f) in.simulatePress(KeyEvent.VK_1 + Util.ri(0, 7));
                     if (Util.rf() < 0.01f) in.simulatePress(Util.rf() < 0.5f ? KeyEvent.VK_F : KeyEvent.VK_C);
                 }
                 game.update(1 / 60f);
@@ -80,6 +80,14 @@ final class TestHarness {
                 continue;
             }
             if (s instanceof ResultsScreen) { for (int i = 0; i < 80; i++) game.update(1 / 60f); snap(game, img, dir, "results_ch" + (game.getChapterIndex() + 1)); game.afterResults(); continue; }
+            if (s instanceof WeaponChoiceScreen) {
+                WeaponChoiceScreen wc = (WeaponChoiceScreen) s;
+                wc.choose(Util.ri(0, wc.getChoices().size() - 1));
+                for (int i = 0; i < 30; i++) game.update(1 / 60f);
+                snap(game, img, dir, "armory_after_ch" + (game.getChapterIndex() + 1));
+                for (int i = 0; i < 60 && game.getScreen() == s; i++) game.update(1 / 60f);
+                continue;
+            }
             if (s instanceof ShopScreen) {
                 game.getProfile().addCash(300);
                 ShopScreen shop = (ShopScreen) s;

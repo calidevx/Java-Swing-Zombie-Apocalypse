@@ -22,7 +22,7 @@ public final class BlightAspect extends ShepherdAspect {
         if (ringCooldown <= 0) {
             spin += 0.4f;
             for (int k = 0; k < 12; k++) w.addProjectile(new EnergyOrb(getX(), getY(), spin + k / 12f * 6.283f, 190, 8, 6, new Color(160, 240, 90)));
-            ringCooldown = 2.1f; w.audio().play("zap", 0.5f, 0.9f);
+            ringCooldown = 2.1f; pose().setRaise(1); pose().setGlow(1); w.audio().play("zap", 0.5f, 0.9f);
         }
         if (sporeCooldown <= 0) {
             float face = (float) Math.atan2(dy, dx);

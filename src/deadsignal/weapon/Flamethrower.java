@@ -12,6 +12,9 @@ public final class Flamethrower extends Weapon {
     public Flamethrower() { super("FLAMETHROWER", 4, 120, 360, 28f, 2.2f, 0.5f, 0.4f, 35, "flame"); }
 
     @Override protected Weapon newInstance() { return new Flamethrower(); }
+    @Override public String getDescription() { return "Sets the infected ablaze. Fire passes through crowds."; }
+    @Override public int[] getRatings() { return new int[]{3, 5, 1, 3}; }
+    @Override public String getTag() { return "BURN THEM ALL"; }
     @Override protected boolean countsForAccuracy() { return false; }
     @Override protected float soundVolume() { return 0.5f; }
     @Override public boolean showMuzzleFlash() { return false; }
@@ -24,10 +27,6 @@ public final class Flamethrower extends Weapon {
         w.addFlash(x, y, 120, 0.08f, new Color(255, 150, 50));
     }
 
-    @Override public void drawModel(Graphics2D g) {
-        g.setColor(new Color(170, 34, 30)); g.fillRoundRect(1, -5, 15, 10, 6, 6);
-        g.setColor(new Color(110, 110, 116)); g.fillRect(14, -2, 17, 4);
-        g.setColor(new Color(40, 40, 44)); g.fillRect(30, -3, 4, 6);
-        g.setColor(new Color(255, 160, 40, 220)); Util.oval(g, 36, 0, 2.5 + Math.random(), 2);
-    }
+    @Override public void drawModel(Graphics2D g) { WeaponArt.flameTop(g, clock()); }
+    @Override public void drawProfile(Graphics2D g) { WeaponArt.flameSide(g, clock()); }
 }

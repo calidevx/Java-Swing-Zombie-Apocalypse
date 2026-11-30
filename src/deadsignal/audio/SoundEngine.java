@@ -129,6 +129,10 @@ public final class SoundEngine implements Audio, Runnable {
         bank.put("drone", drone(r, false));
         bank.put("boss", drone(r, true));
         bank.put("groove", groove(r));
+        bank.put("thunder", thunder(r));
+        bank.put("whisper", whisper(r));
+        bank.put("scream", sweep(0.9f, 1250, 620, 0.22f, r, 0.45f));
+        bank.put("heartbeat", heartbeat());
     }
     private float[] gun(float dur, float decay, float boomHz, float vol, float bright, Random r) {
         float[] d = buf(dur); float lp = 0;
@@ -158,6 +162,39 @@ public final class SoundEngine implements Audio, Runnable {
             lp += (n - lp) * 0.08f; lp2 += (lp - lp2) * 0.2f;
             float sub = (float) Math.sin(TAU * (48 - t * 20) * t) * (float) Math.exp(-t * 2.5);
             d[i] = (lp2 * 3.2f + sub * 0.9f) * (float) Math.exp(-t * 3.2) * 0.9f;
+        }
+        return d;
+    }
+    private float[] thunder(Random r) {
+        float[] d = buf(3.2f); float lp = 0, lp2 = 0;
+        for (int i = 0; i < d.length; i++) {
+            float t = i / RATE, n = r.nextFloat() * 2 - 1;
+            lp += (n - lp) * 0.03f; lp2 += (lp - lp2) * 0.05f;
+            float rumble = (float) (Math.exp(-t * 1.1) * (0.6 + 0.4 * Math.sin(t * 9 + Math.sin(t * 3) * 2)));
+            float crack = t < 0.25f ? (r.nextFloat() * 2 - 1) * (1 - t / 0.25f) * 0.35f : 0;
+            d[i] = (lp2 * 9f * rumble + crack) * 0.8f;
+        }
+        return d;
+    }
+    private float[] whisper(Random r) {
+        float[] d = buf(1.6f); float bp = 0, lp = 0;
+        for (int i = 0; i < d.length; i++) {
+            float t = i / RATE, n = r.nextFloat() * 2 - 1;
+            lp += (n - lp) * 0.35f; bp = lp - bp * 0.6f;
+            float syll = (float) Math.max(0, Math.sin(t * 17 + Math.sin(t * 5) * 3));
+            float env = (float) Math.min(1, t / 0.2) * (float) Math.max(0, 1 - t / 1.6);
+            d[i] = bp * syll * env * 0.12f;
+        }
+        return d;
+    }
+    private float[] heartbeat() {
+        float[] d = buf(0.6f);
+        for (int i = 0; i < d.length; i++) {
+            float t = i / RATE;
+            float b1 = (float) (Math.sin(TAU * 55 * t) * Math.exp(-t * 28));
+            float t2 = t - 0.22f;
+            float b2 = t2 > 0 ? (float) (Math.sin(TAU * 50 * t2) * Math.exp(-t2 * 30)) * 0.8f : 0;
+            d[i] = (b1 + b2) * 0.7f;
         }
         return d;
     }

@@ -63,6 +63,8 @@ public final class GameWorld {
     private final Camera camera = new Camera();
     private final Lighting lighting = new Lighting();
     private final Weather weather = new Weather();
+    private final List<float[]> chainQueue = new ArrayList<>();
+    private final Ambience ambience;
     private final ChapterStats stats = new ChapterStats();
     private final ComboCounter combo = new ComboCounter();
     private final SpawnDirector spawner = new SpawnDirector();
@@ -80,6 +82,7 @@ public final class GameWorld {
         this.game = game; this.chapterIndex = chapterIndex; this.chapter = chapter; this.profile = profile;
         this.difficulty = game.getDifficulty();
         this.map = GameMap.create(chapter.getTheme(), chapter.getSeed(), game.getAssets());
+        this.ambience = new Ambience(map);
         profile.refillAllAmmo();
         this.player = new Player(map.getSpawnX(), map.getSpawnY(), profile);
         player.setGodMode(game.isGodMode());
@@ -174,6 +177,8 @@ public final class GameWorld {
         if (boss != null && boss.isRemoved()) boss = null;
 
         updateMissionFlow(dt);
+        updateChainReactions(dt);
+        ambience.update(this, dt);
         spawner.update(this, dt);
         particles.update(dt, map.getDecals());
         radio.update(rdt, game.getAudio());
@@ -221,6 +226,7 @@ public final class GameWorld {
         for (Grenade gr : grenades) gr.render(g, a);
         for (Projectile p : projectiles) p.render(g, a);
         particles.render(g);
+        ambience.renderWorld(g);
         drawCanopies(g, a);
         for (FloatingText t : texts) t.render(g);
         g.setTransform(base);
@@ -231,7 +237,9 @@ public final class GameWorld {
         for (Projectile p : projectiles) if (p instanceof LightEmitter) emitters.add((LightEmitter) p);
         if (boss instanceof LightEmitter) emitters.add((LightEmitter) boss);
         if (decoy != null) emitters.add(decoy);
-        lighting.render(g, map, sx, sy, emitters, true, player.getX(), player.getY(), player.getAim(), game.getRealTime(), -1);
+        lighting.setMapLightLevel(ambience.mapLightLevel());
+        lighting.render(g, map, sx, sy, emitters, true, player.getX(), player.getY(), player.getAim(), game.getRealTime(), ambience.darknessOverride());
+        ambience.renderScreen(g, this);
         weather.render(g, map.getTheme().getWeather(), game.getRealTime());
         g.drawImage(a.vignette(), 0, 0, null);
         if (!player.isDead() && player.getHealthFraction() < 0.3f) {
@@ -327,7 +335,8 @@ public final class GameWorld {
                 z.takeDamage(damage * (1 - 0.5f * dist / radius), DamageType.EXPLOSION, this);
             }
         }
-        if (faction == Faction.PLAYER) {
+        queueChainReactions(x, y, radius);
+        if (faction == Faction.PLAYER || faction == Faction.ENVIRONMENT) {
             if (boss != null && !boss.isDead() && Util.dist(x, y, boss.getX(), boss.getY()) < radius + boss.getRadius())
                 boss.takeDamage(damage * 0.8f, DamageType.EXPLOSION, this);
             for (int i = 0; i < structures.size(); i++) {
@@ -340,9 +349,38 @@ public final class GameWorld {
                     ((Damageable) it).takeDamage(damage, DamageType.EXPLOSION, this);
             }
             if (stats.getKills() - killsBefore >= 5) award(Medal.DEMOLITION);
-        } else if (!player.isDead()) {
+        }
+        if (faction != Faction.PLAYER && !player.isDead()) {
             float dist = Util.dist(x, y, player.getX(), player.getY());
-            if (dist < radius) player.hurt(damage * (1 - 0.5f * dist / radius), x, y, DamageType.EXPLOSION, this);
+            float scale = faction == Faction.ENVIRONMENT ? 0.35f : 1f;
+            if (dist < radius) player.hurt(damage * scale * (1 - 0.5f * dist / radius), x, y, DamageType.EXPLOSION, this);
+        }
+    }
+
+    /** A player's shot struck a solid tile: gas tanks blow up. */
+    public void onShotHitTile(float x, float y) {
+        int tx = GameMap.toTile(x), ty = GameMap.toTile(y);
+        if (map.detonate(tx, ty)) explode(tx * 32 + 16, ty * 32 + 16, 140, 110, Faction.ENVIRONMENT);
+    }
+
+    /** Explosions set off nearby gas tanks a moment later (chain reactions). */
+    private void queueChainReactions(float x, float y, float radius) {
+        int t0x = GameMap.toTile(x - radius), t1x = GameMap.toTile(x + radius), t0y = GameMap.toTile(y - radius), t1y = GameMap.toTile(y + radius);
+        for (int ty = t0y; ty <= t1y; ty++) for (int tx = t0x; tx <= t1x; tx++)
+            if (Tile.isExplosive(map.getTile(tx, ty)) && Util.dist(x, y, tx * 32 + 16, ty * 32 + 16) < radius) {
+                boolean queued = false;
+                for (float[] c : chainQueue) if ((int) c[0] == tx && (int) c[1] == ty) queued = true;
+                if (!queued) chainQueue.add(new float[]{tx, ty, Util.rf(0.15f, 0.35f)});
+            }
+    }
+
+    private void updateChainReactions(float dt) {
+        for (int i = chainQueue.size() - 1; i >= 0; i--) {
+            float[] c = chainQueue.get(i);
+            c[2] -= dt;
+            if (c[2] > 0) continue;
+            chainQueue.remove(i);
+            if (map.detonate((int) c[0], (int) c[1])) explode(c[0] * 32 + 16, c[1] * 32 + 16, 140, 110, Faction.ENVIRONMENT);
         }
     }
 
@@ -498,6 +536,7 @@ public final class GameWorld {
     public List<ObjectiveItem> getItems() { return Collections.unmodifiableList(items); }
     public List<Damageable> getDamageables() { return damageables; }
     public int zombieCount() { return zombies.size(); }
+    public Ambience ambience() { return ambience; }
     public int getMaxZombies() { return chapter.getMaxZombies(); }
     public Boss getBoss() { return boss; }
     public Mission getMission() { return mission; }

@@ -24,7 +24,7 @@ public final class TitleScreen extends Screen {
             if (game.getInput().wasPressed(KeyEvent.VK_RIGHT, KeyEvent.VK_D)) { game.setDifficulty(game.getDifficulty().next()); game.getAudio().play("select"); }
         }
         switch (menu.handle(game.getInput(), game.getAudio())) {
-            case 0: game.getAudio().play("select"); game.setScreen(new NameEntryScreen(game, this)); break;
+            case 0: game.getAudio().play("objective"); game.newGame(); break;
             case 1: game.setDifficulty(game.getDifficulty().next()); game.getAudio().play("select"); break;
             case 2: game.setScreen(new ControlsScreen(game, this)); break;
             case 3: game.quit(); break;
@@ -48,7 +48,7 @@ public final class TitleScreen extends Screen {
         g.setComposite(oc);
         g.setColor(new Color(255, 120, 100, 90)); g.setStroke(new BasicStroke(1f));
         for (int k = 0; k < 3; k++) { int y = 140 + (int) ((time * 80 + k * 30) % 70); g.drawLine(W / 2 - tw / 2, y, W / 2 + tw / 2, y); }
-        g.setFont(Fonts.CINEMATIC); Util.ctext(g, "A Zombie Apocalypse Story  -  Port Meridian has fallen", W / 2, 248, new Color(220, 210, 190));
+        g.setFont(Fonts.CINEMATIC); Util.ctext(g, "A Zombie Apocalypse Story  -  San Isidro City has fallen", W / 2, 248, new Color(220, 210, 190));
         menu.setLabel(1, "DIFFICULTY:  < " + game.getDifficulty().getLabel() + " >");
         menu.render(g);
         g.setFont(Fonts.SMALL); Util.ctext(g, "WASD/Mouse  -  ENTER to select", W / 2, Const.HEIGHT - 20, new Color(170, 170, 170));

@@ -5,12 +5,10 @@ import deadsignal.entity.ability.BloodRite;
 import deadsignal.entity.projectile.AcidGlob;
 import deadsignal.entity.zombie.ZombieType;
 import deadsignal.game.GameWorld;
-import deadsignal.gfx.Assets;
 import deadsignal.gfx.BossSprite;
 import deadsignal.gfx.ParticleType;
 
 import java.awt.Color;
-import java.awt.image.BufferedImage;
 
 /**
  * Chapter 3 boss. Spits acid, casts BLOOD RITE and births SPIDERLINGS - one per leg she still has.
@@ -22,12 +20,17 @@ public final class Broodmother extends Boss {
     private float volleyCooldown = 2.5f, broodCooldown = 2f, riteCooldown = 4f;
 
     public Broodmother(float x, float y, float hpMul) {
-        super("THE BROODMOTHER", "Hive matriarch", BossSprite.BROODMOTHER, x, y, 44, 2400 * hpMul, 15);
+        super("THE BROODMOTHER", "Hive matriarch of the hospital morgue", BossSprite.BROODMOTHER, x, y, 44, 2400 * hpMul, 15);
     }
+
+    @Override protected Color getEnergyColor() { return new Color(255, 70, 90); }
 
     @Override
     protected void think(GameWorld w, float dt, float dx, float dy, float d) {
         volleyCooldown -= dt; broodCooldown -= dt; riteCooldown -= dt;
+        pose().setLegs(legs);
+        if (broodCooldown < 1.2f) pose().setCustom(1 - broodCooldown / 1.2f);       // egg sac swells before a brood
+        else pose().setCustom(0);
         float frac = getHealthFraction(), face = (float) Math.atan2(dy, dx);
         int shouldHave = Math.max(1, (int) Math.ceil(frac * MAX_LEGS - 0.001f));
         while (legs > shouldHave) severLeg(w);
@@ -39,17 +42,17 @@ public final class Broodmother extends Boss {
             for (int k = 0; k < n; k++)
                 w.addProjectile(new AcidGlob(getX() + (float) Math.cos(face) * 40, getY() + (float) Math.sin(face) * 40, face + (k - (n - 1) / 2f) * 0.2f, 280, 12, 7, Math.min(1.8f, d / 280 + 0.3f)));
             volleyCooldown = legs <= 3 ? 1.6f : 2.2f;
-            attackPose(0.4f);
+            pose().setMouth(1); pose().setPunch(0.6f);
             w.audio().play("splat", 0.8f, 0.8f);
         }
         if (riteCooldown <= 0 && d < 650) {
             w.addEffect(new BloodRite(w.getPlayer().getX(), w.getPlayer().getY()));
-            announce(w, "BLOOD RITE", new Color(255, 70, 70));
+            announce(w, "BLOOD RITE", new Color(255, 70, 70), BossAction.CAST, 1.1f);
             riteCooldown = legs <= 3 ? 4.5f : 6.5f;
         }
         if (broodCooldown <= 0) {
             summon(w, legs, ZombieType.SPIDERLING);       // one spiderling per remaining leg
-            announce(w, "BROOD x" + legs, new Color(200, 120, 230));
+            announce(w, "BROOD x" + legs, new Color(200, 120, 230), BossAction.SUMMON, 0.8f);
             broodCooldown = 5.5f;
             w.audio().play("splat", 1f, 0.5f);
         }
@@ -66,8 +69,6 @@ public final class Broodmother extends Boss {
         w.shake(10);
     }
 
-    /** POLYMORPHISM: draw the frame that matches how many legs she has left. */
-    @Override protected BufferedImage bodyFrame(Assets a, int frame, boolean attack, boolean flash) { return a.broodmother(legs, frame, attack, flash); }
 
     public int getLegs() { return legs; }
 }

@@ -12,7 +12,6 @@ import deadsignal.gfx.Fonts;
 import deadsignal.gfx.PickupSprite;
 import deadsignal.mission.Mission;
 import deadsignal.progress.PlayerProfile;
-import deadsignal.story.PlayerName;
 import deadsignal.weapon.Weapon;
 
 import java.awt.*;
@@ -40,7 +39,7 @@ public final class Hud {
 
     private void drawVitals(Graphics2D g, Player p, PlayerProfile prof, Assets a) {
         g.setColor(new Color(0, 0, 0, 130)); g.fillRoundRect(10, 10, 262, 92, 12, 12);
-        g.setFont(Fonts.SMALL); Util.text(g, PlayerName.getUpper(), 20, 28, new Color(150, 200, 255));
+        g.setFont(Fonts.SMALL); Util.text(g, "NOIRAM VIDONIA", 20, 28, new Color(150, 200, 255));
         float hf = p.getHealthFraction();
         Util.bar(g, 20, 34, 240, 16, hf, hf > 0.3f ? new Color(100, 230, 110) : new Color(240, 80, 60), hf > 0.3f ? new Color(40, 140, 60) : new Color(150, 30, 20));
         Util.ctext(g, (int) Math.ceil(p.getHealth()) + " / " + (int) p.getMaxHealth(), 140, 47, Color.WHITE);
@@ -82,7 +81,7 @@ public final class Hud {
         Util.ctext(g, txt, W / 2, 52, m.isComplete() ? new Color(140, 255, 150) : new Color(255, 230, 140));
     }
 
-    /** Draws every bar the boss reports (POLYMORPHISM: Graves adds RAGE, the Shepherd shows lives/aspects). */
+    /** Draws every bar the boss reports (POLYMORPHISM: Abomination adds RAGE, the Shepherd shows lives/aspects). */
     private void drawBossBar(Graphics2D g, Boss boss) {
         if (boss == null) return;
         java.util.List<deadsignal.entity.boss.BossBar> bars = boss.getHudBars();
@@ -168,20 +167,17 @@ public final class Hud {
         g.setColor(new Color(0, 0, 0, 140)); g.fillRoundRect(wx, wy, 252, 82, 12, 12);
         g.setPaint(new GradientPaint(wx + 8, wy + 10, new Color(150, 150, 160, 120), wx + 8, wy + 70, new Color(60, 60, 70, 120)));
         g.fillRoundRect(wx + 8, wy + 10, 80, 62, 10, 10);
-        AffineTransform at = g.getTransform();
-        g.translate(wx + 48, wy + 41); g.scale(2.0, 2.0); g.translate(-18, 0);
-        wpn.drawModel(g);
-        g.setTransform(at);
+        wpn.drawIcon(g, wx + 48, wy + 42, 74);
         g.setFont(Fonts.MEDIUM); Util.text(g, wpn.getName(), wx + 96, wy + 26, Color.WHITE);
         g.setFont(Fonts.XL);
         String ammo = wpn.getMag() + " / " + (wpn.hasInfiniteAmmo() ? "INF" : String.valueOf(wpn.getReserve()));
         Util.text(g, ammo, wx + 96, wy + 58, wpn.isReloading() ? new Color(255, 200, 100) : wpn.getMag() == 0 ? new Color(255, 90, 80) : Color.WHITE);
         for (int k = 0; k < PlayerProfile.WEAPON_SLOTS; k++) {
-            int bx = wx + 96 + k * 24, by = wy + 64;
+            int bx = wx + 96 + k * 19, by = wy + 64;
             boolean legendary = k == 5 && prof.ownsWeapon(k);
             g.setColor(prof.getCurrentSlot() == k ? new Color(255, 220, 120) : legendary ? new Color(90, 190, 240) : prof.ownsWeapon(k) ? new Color(120, 120, 130) : new Color(50, 50, 55));
-            g.fillRoundRect(bx, by, 20, 12, 4, 4);
-            g.setFont(Fonts.TINY); g.setColor(Color.BLACK); g.drawString(String.valueOf(k + 1), bx + 7, by + 10);
+            g.fillRoundRect(bx, by, 16, 12, 4, 4);
+            g.setFont(Fonts.TINY); g.setColor(Color.BLACK); g.drawString(String.valueOf(k + 1), bx + 5, by + 10);
         }
         if (wpn.isReloading()) { g.setFont(Fonts.SMALL); Util.text(g, "RELOADING...", wx + 12, wy + 74, new Color(255, 200, 100)); }
     }

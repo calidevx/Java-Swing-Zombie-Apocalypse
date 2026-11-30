@@ -32,18 +32,23 @@ public final class Maestro extends Boss implements LightEmitter {
     private boolean encorePlayed;
 
     public Maestro(float x, float y, float hpMul) {
-        super("THE MAESTRO", "Conductor of the dead  -  The Majestic Theater", BossSprite.MAESTRO, x, y, 28, 2600 * hpMul, 14);
+        super("THE MAESTRO", "Maestro Celso Bautista  -  Teatro Dalisay", BossSprite.MAESTRO, x, y, 28, 2600 * hpMul, 14);
     }
+
+    @Override protected Color getEnergyColor() { return discoColor(clock * 2); }
 
     @Override
     protected void think(GameWorld w, float dt, float dx, float dy, float d) {
         clock += dt; modeTimer -= dt; noteCooldown -= dt; grooveCooldown -= dt;
         float frac = getHealthFraction();
         faceToward((float) Math.atan2(dy, dx), 5 * dt);
+        pose().setCustom(clock * (mode == Mode.GROOVE ? 9 : mode == Mode.CRESCENDO ? 14 : 5));     // the conducting beat
+        pose().setRaise(mode == Mode.CONDUCT ? 0.45f : 1f);
         if (!encorePlayed && frac < 0.5f) {
             encorePlayed = true;
             summon(w, 5, ZombieType.RUNNER);
-            w.radio().queue(new DialogueLine(Speaker.LENA, "He's calling in an encore! More of them are coming down the aisles!"));
+            perform(BossAction.SUMMON, 1f);
+            w.radio().queue(new DialogueLine(Speaker.KWAK, "He's calling in an encore! More of them are coming down the aisles!"));
             w.announcer().showBanner("ENCORE!", new Color(255, 120, 220));
         }
         switch (mode) {
@@ -59,8 +64,7 @@ public final class Maestro extends Boss implements LightEmitter {
                 if (mode == Mode.CONDUCT && grooveCooldown <= 0) startGroove(w);
                 break;
             case GROOVE:
-                attackPose(0.1f);
-                advanceAnim(dt * 3);
+                pose().setGlow(0.8f); pose().setSpin((float) Math.sin(clock * 4.5f) * 0.25f);
                 if (Util.rf() < dt * 6) w.particles().spawn(ParticleType.GLOW, getX() + Util.rf(-30, 30), getY() + Util.rf(-30, 30), 0, -40, 0.8f, 3, discoColor(clock * 3));
                 if (modeTimer <= 0) startCrescendo(w);
                 break;
@@ -83,7 +87,7 @@ public final class Maestro extends Boss implements LightEmitter {
             float a = base + (k - (n - 1) / 2f) * 0.22f;
             w.addProjectile(new MusicNote(getX() + (float) Math.cos(a) * 30, getY() + (float) Math.sin(a) * 30, a, discoColor(k * 0.7f + clock)));
         }
-        attackPose(0.35f);
+        pose().setPunch(0.8f);
         w.audio().play("zap", 0.5f, 1.8f);
     }
 
@@ -92,7 +96,7 @@ public final class Maestro extends Boss implements LightEmitter {
         modeTimer = GROOVE_TIME;
         if (w.zombieCount() < 10) summon(w, 6, ZombieType.WALKER);
         for (Zombie z : w.getZombies()) if (z.distanceTo(this) < 950) z.dance(GROOVE_TIME);
-        announce(w, "DEAD MAN'S GROOVE", new Color(255, 140, 230));
+        announce(w, "DEAD MAN'S GROOVE", new Color(255, 140, 230), BossAction.SPIN, 1.2f);
         w.whiteFlash(0.15f);
     }
 
@@ -100,7 +104,7 @@ public final class Maestro extends Boss implements LightEmitter {
         mode = Mode.CRESCENDO;
         modeTimer = CRESCENDO_TIME;
         for (Zombie z : w.getZombies()) if (z.isDancing() || z.distanceTo(this) < 950) z.frenzy(CRESCENDO_TIME);
-        announce(w, "CRESCENDO", new Color(255, 80, 80));
+        announce(w, "CRESCENDO", new Color(255, 80, 80), BossAction.ROAR, 1f);
         w.shake(12);
         w.audio().play("roar", 0.9f, 1.1f);
     }

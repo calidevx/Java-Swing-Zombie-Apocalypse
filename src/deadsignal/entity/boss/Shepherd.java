@@ -38,12 +38,13 @@ public final class Shepherd extends Boss implements LightEmitter {
     private int aspectsTotal;
 
     public Shepherd(float x, float y, float hpMul) {
-        super("THE SHEPHERD", "Patient Zero  -  Dr. Adrian Voss", BossSprite.SHEPHERD, x, y, 46, 3400 * hpMul, 18);
+        super("THE SHEPHERD", "Patient Zero  -  Dr. Adriano Villacorta", BossSprite.SHEPHERD, x, y, 46, 3400 * hpMul, 18);
     }
 
     @Override
     protected void think(GameWorld w, float dt, float dx, float dy, float d) {
         clock += dt; modeTimer -= dt;
+        pose().setCustom(pose().getCrouch() > 0.3f && pose().getRaise() > 0.3f ? 1 : 0);
         switch (mode) {
             case SINKING: updateSinking(w); return;
             case VOID: updateVoid(w, dt); return;
@@ -66,8 +67,7 @@ public final class Shepherd extends Boss implements LightEmitter {
             return;
         }
         if (mode == Mode.WINDUP) {
-            attackPose(0.1f);
-            if (modeTimer <= 0) { mode = Mode.CHARGE; modeTimer = 0.65f; chargeX = (float) Math.cos(getAngle()); chargeY = (float) Math.sin(getAngle()); w.audio().play("dash", 1f, 0.5f); }
+            if (modeTimer <= 0) { perform(BossAction.CHARGE, 0.65f); mode = Mode.CHARGE; modeTimer = 0.65f; chargeX = (float) Math.cos(getAngle()); chargeY = (float) Math.sin(getAngle()); w.audio().play("dash", 1f, 0.5f); }
             return;
         }
         float speed = new float[]{70, 92, 118}[phase];
@@ -88,13 +88,13 @@ public final class Shepherd extends Boss implements LightEmitter {
                 spin += 0.13f;
                 for (int k = 0; k < arms; k++) w.addProjectile(new EnergyOrb(getX(), getY(), spin + k * 6.28f / arms, 170, 8, 6, new Color(255, 90, 200)));
             }
-            if (chargeCooldown <= 0) { mode = Mode.WINDUP; modeTimer = 0.55f; chargeCooldown = phase == 2 ? 4f : 5.5f; w.audio().play("roar", 0.6f, 1.2f); }
+            if (chargeCooldown <= 0) { mode = Mode.WINDUP; modeTimer = 0.55f; perform(BossAction.CROUCH, 0.55f); chargeCooldown = phase == 2 ? 4f : 5.5f; w.audio().play("roar", 0.6f, 1.2f); }
         }
         if (phase == 2 && homingCooldown <= 0) {
             homingCooldown = 3.5f;
             float face = (float) Math.atan2(dy, dx);
             for (int k = 0; k < 3; k++) w.addProjectile(new HomingSpore(getX(), getY(), face + (k - 1) * 0.8f));
-            if (w.zombieCount() < 18) summon(w, 3, ZombieType.RUNNER);
+            if (w.zombieCount() < 18) { summon(w, 3, ZombieType.RUNNER); perform(BossAction.SUMMON, 0.9f); }
         }
         if (d < 120 && ringCooldown > 0.2f && Util.rf() < dt * 1.2f) {
             p.hurt(16, getX(), getY(), DamageType.MELEE, w);
@@ -106,7 +106,7 @@ public final class Shepherd extends Boss implements LightEmitter {
         int n = phase == 0 ? 16 : 14;
         spin += 0.35f;
         for (int k = 0; k < n; k++) w.addProjectile(new EnergyOrb(getX(), getY(), spin + k / (float) n * 6.28f, phase == 2 ? 215 : 185, 9, 7, new Color(220, 110, 255)));
-        ringCooldown = phase == 0 ? 1.9f : 2.7f; attackPose(0.4f); w.audio().play("zap", 0.7f, 0.6f);
+        ringCooldown = phase == 0 ? 1.9f : 2.7f; perform(BossAction.CAST, 0.5f); w.audio().play("zap", 0.7f, 0.6f);
     }
 
     // ------------------------------------------------------------------ blink
@@ -115,6 +115,7 @@ public final class Shepherd extends Boss implements LightEmitter {
         float a = Util.rf(0, 6.283f), r = Util.rf(180, 280);
         float nx = Util.clamp(p.getX() + (float) Math.cos(a) * r, 60, maxX), ny = Util.clamp(p.getY() + (float) Math.sin(a) * r, 60, maxY);
         for (int k = 0; k < 3; k++) leaveAfterimage();
+        perform(BossAction.SPIN, 0.45f);
         burst(w, getX(), getY());
         teleport(nx, ny);
         burst(w, nx, ny);
@@ -146,7 +147,7 @@ public final class Shepherd extends Boss implements LightEmitter {
         veilTimer = 0;
         voidX = getX(); voidY = getY();
         w.announcer().showBanner("THE SHEPHERD SINKS INTO THE VOID", new Color(200, 120, 255));
-        w.radio().queue(new DialogueLine(Speaker.VOSS, "Death is only a door. My flock will hold it open."));
+        w.radio().queue(new DialogueLine(Speaker.SHEPHERD, "Death is only a door. My flock will hold it open."));
         w.audio().play("roar", 1f, 0.5f);
         w.shake(18); w.whiteFlash(0.3f);
     }
@@ -170,7 +171,7 @@ public final class Shepherd extends Boss implements LightEmitter {
             for (int k = 0; k < 6; k++) w.particles().spawn(ParticleType.SMOKE, pt[0], pt[1], Util.rf(-40, 40), Util.rf(-40, 40), 0.7f, 9, new Color(60, 20, 80, 160));
         }
         w.announcer().showBanner("THE HORDE RISES", new Color(255, 90, 90));
-        w.radio().queue(new DialogueLine(Speaker.LENA, "He's gone - no, he's still there, under everything! Hold out, {name}!"));
+        w.radio().queue(new DialogueLine(Speaker.KWAK, "He's gone - no, he's still there, under everything! Hold out, Noiram!"));
     }
 
     private void updateVoid(GameWorld w, float dt) {
@@ -194,7 +195,7 @@ public final class Shepherd extends Boss implements LightEmitter {
         if (modeTimer <= 0) {
             setAlpha(1); mode = Mode.DRIFT; blinkCooldown = 1.5f; ringCooldown = 0.2f;
             phase = 2;
-            w.radio().queue(new DialogueLine(Speaker.VOSS, "Again. As many times as it takes."));
+            w.radio().queue(new DialogueLine(Speaker.SHEPHERD, "Again. As many times as it takes."));
         }
     }
 
@@ -208,10 +209,10 @@ public final class Shepherd extends Boss implements LightEmitter {
         aspectsTotal = aspects.size();
         for (ShepherdAspect a : aspects) w.addStructure(a);
         w.addText("THE FLOCK DIVIDES!", getX(), getY() - 80, new Color(255, 120, 230), 30);
-        announce(w, "THE FLOCK DIVIDES!", new Color(255, 120, 230));
+        announce(w, "THE FLOCK DIVIDES!", new Color(255, 120, 230), BossAction.ROAR, 0.8f);
         w.announcer().showBanner("THE FLOCK DIVIDES!", new Color(255, 120, 230));
-        w.radio().queue(new DialogueLine(Speaker.VOSS, "THE FLOCK DIVIDES!"));
-        w.radio().queue(new DialogueLine(Speaker.LENA, "He split into three! Bone, Blight and Shade - take them all down!"));
+        w.radio().queue(new DialogueLine(Speaker.SHEPHERD, "THE FLOCK DIVIDES!"));
+        w.radio().queue(new DialogueLine(Speaker.KWAK, "He split into three! Bone, Blight and Shade - take them all down!"));
         burst(w, getX(), getY());
         w.particles().spawn(ParticleType.RING, getX(), getY(), 0, 0, 0.6f, 220, new Color(255, 120, 230));
         w.whiteFlash(0.4f); w.shake(22);
@@ -246,12 +247,12 @@ public final class Shepherd extends Boss implements LightEmitter {
         if (veilCooldown <= 0 && mode == Mode.DRIFT) {
             veilTimer = VEIL_DURATION;
             veilCooldown = 17f;
-            announce(w, "VEIL WALK", new Color(170, 235, 255));
+            announce(w, "VEIL WALK", new Color(170, 235, 255), BossAction.CAST, 1f);
             w.whiteFlash(0.25f);
             w.audio().play("roar", 0.8f, 1.4f);
             if (!veilExplained) {
                 veilExplained = true;
-                w.radio().queue(new DialogueLine(Speaker.LENA, "He's slipped beyond the veil - bullets pass right through him! Use fire and explosives, {name}!"));
+                w.radio().queue(new DialogueLine(Speaker.KWAK, "He's slipped beyond the veil - bullets pass right through him! Use fire and explosives, Noiram!"));
             }
         }
     }
@@ -280,7 +281,7 @@ public final class Shepherd extends Boss implements LightEmitter {
         w.shake(16); w.audio().play("roar", 1f, 0.6f); w.whiteFlash(0.3f);
         if (ph == 1) {
             summon(w, 8, ZombieType.WALKER);
-            w.radio().queue(new DialogueLine(Speaker.VOSS, "You cannot kill what has already died!"));
+            w.radio().queue(new DialogueLine(Speaker.SHEPHERD, "You cannot kill what has already died!"));
             w.announcer().showBanner("THE SHEPHERD GROWS STRONGER", new Color(220, 120, 255));
         }
     }
@@ -332,6 +333,7 @@ public final class Shepherd extends Boss implements LightEmitter {
         g.setPaint(new RadialGradientPaint(getX(), getY(), 110, new float[]{0, 1}, new Color[]{c, new Color(120, 20, 160, 0)}));
         Util.oval(g, getX(), getY(), 110, 110);
     }
+    @Override protected Color getEnergyColor() { return life == 2 ? new Color(255, 80, 200) : new Color(200, 100, 255); }
     @Override protected float bodyScale() {
         if (mode == Mode.SINKING) return 1 - 0.5f * (1 - Math.max(0, modeTimer) / SINK_TIME);
         if (mode == Mode.RISING) return 0.5f + 0.5f * (1 - Math.max(0, modeTimer) / RISE_TIME);

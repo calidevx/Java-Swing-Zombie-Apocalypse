@@ -23,6 +23,7 @@ public final class BoneAspect extends ShepherdAspect {
         slamCooldown -= dt;
         if (windup > 0) {
             windup -= dt;
+            float k = 1 - windup / 0.7f; pose().setRaise(k < 0.8f ? k : 0); pose().setCrouch(k < 0.8f ? -0.2f : 1);
             if (windup <= 0) {
                 if (Util.dist(p.getX(), p.getY(), tx, ty) < 130) { p.hurt(22, tx, ty, DamageType.MELEE, w); p.applySlow(0.5f, 1.5f); }
                 w.particles().spawn(ParticleType.RING, tx, ty, 0, 0, 0.4f, 130, new Color(240, 225, 190));

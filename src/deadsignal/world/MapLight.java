@@ -8,7 +8,8 @@ import java.awt.Color;
 public final class MapLight implements LightEmitter {
     public enum Style { STEADY, FLICKER, PULSE }
     private static final Color[] COLORS = {new Color(255, 220, 150), new Color(255, 120, 40), new Color(120, 255, 120), new Color(150, 200, 255),
-            new Color(255, 90, 210), new Color(90, 220, 255), new Color(255, 210, 80)};
+            new Color(255, 90, 210), new Color(90, 220, 255), new Color(255, 210, 80),
+            new Color(255, 40, 40), new Color(210, 230, 255)};
 
     private final float x, y, radius;
     private final Style style;
@@ -32,5 +33,5 @@ public final class MapLight implements LightEmitter {
     }
 
     @Override public Color getGlowColor() { return glows ? COLORS[colorIndex] : null; }
-    @Override public int getGlowAlpha() { return colorIndex == 1 ? 50 : colorIndex >= 4 ? 55 : 26; }
+    @Override public int getGlowAlpha() { return colorIndex == 1 ? 50 : colorIndex == 8 ? 22 : colorIndex >= 4 ? 55 : 26; }
 }

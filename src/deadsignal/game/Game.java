@@ -99,8 +99,12 @@ public final class Game {
         if (chapterIndex == campaign.size() - 1) {
             world.award(Medal.DEAD_SIGNAL);
             showDialogue(campaign.getEpilogue(), () -> setScreen(new VictoryScreen(this)));
-        } else setScreen(new ShopScreen(this));
+        } else if (!WeaponChoiceScreen.choicesFor(profile).isEmpty()) setScreen(new WeaponChoiceScreen(this));
+        else setScreen(new ShopScreen(this));
     }
+
+    /** Called once the player has picked a weapon after a cleared stage. */
+    public void afterWeaponChoice() { setScreen(new ShopScreen(this)); }
 
     public void leaveShop() { startChapter(chapterIndex + 1, false); }
     public void retryChapter() { profile.recordDeath(); startChapter(chapterIndex, true); }

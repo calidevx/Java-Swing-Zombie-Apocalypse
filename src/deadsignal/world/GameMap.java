@@ -25,10 +25,13 @@ public final class GameMap {
     final List<MapLight> lights = new ArrayList<>();
     final List<CarWreck> cars = new ArrayList<>();
     final List<int[]> lamps = new ArrayList<>();
+    final List<int[]> decor = new ArrayList<>(), candles = new ArrayList<>();
+    final List<float[]> ambush = new ArrayList<>();
     int spawnTx, spawnTy;
     private final java.util.Map<Integer, Integer> raisedRocks = new java.util.HashMap<>();
     BufferedImage image, minimap;
     Graphics2D decals;
+    private Assets assets;
 
     GameMap(int w, int h, Theme theme) {
         this.w = w; this.h = h; this.theme = theme;
@@ -38,6 +41,7 @@ public final class GameMap {
     /** Factory method: generate + pre-render a map for the given theme. */
     public static GameMap create(Theme theme, long seed, Assets assets) {
         GameMap m = MapGenerator.generate(theme, seed);
+        m.assets = assets;
         MapRenderer.render(m, assets);
         return m;
     }
@@ -56,6 +60,8 @@ public final class GameMap {
     public Graphics2D getDecals() { return decals; }
     public List<Tree> getTrees() { return Collections.unmodifiableList(trees); }
     public List<MapLight> getLights() { return Collections.unmodifiableList(lights); }
+    /** Hiding spots (pixel positions) where zombies can burst out as the player walks by. */
+    public List<float[]> getAmbushSpots() { return Collections.unmodifiableList(ambush); }
     public float getSpawnX() { return spawnTx * Const.TILE + 16; }
     public float getSpawnY() { return spawnTy * Const.TILE + 16; }
 
@@ -88,7 +94,7 @@ public final class GameMap {
         int n = (int) (d / 14) + 1;
         for (int i = 1; i < n; i++) {
             float k = i / (float) n;
-            if (isSolidAt(ax + (bx - ax) * k, ay + (by - ay) * k)) return false;
+            if (blocksShotAt(ax + (bx - ax) * k, ay + (by - ay) * k)) return false;
         }
         return true;
     }
@@ -102,6 +108,19 @@ public final class GameMap {
         tiles[i] = Tile.ROCK;
         return true;
     }
+    /**
+     * Destroys an explosive prop (gas tank) at the tile and repaints the floor under it.
+     * @return true if something exploded.
+     */
+    public boolean detonate(int tx, int ty) {
+        if (!Tile.isExplosive(getTile(tx, ty))) return false;
+        int i = ty * w + tx;
+        tiles[i] = Tile.isSolid(under[i]) ? theme.getFloor() : under[i];
+        reach[i] = true;
+        if (assets != null) MapRenderer.repaintTile(this, assets, tx, ty);
+        return true;
+    }
+    public boolean blocksShotAt(float px, float py) { return Tile.blocksShots(tileAt(px, py)); }
     public void lowerRock(int tx, int ty) {
         Integer original = raisedRocks.remove(ty * w + tx);
         if (original != null) tiles[ty * w + tx] = original;

@@ -10,7 +10,7 @@ import java.awt.event.KeyEvent;
 
 public final class ControlsScreen extends Screen {
     private static final String[][] ROWS = {{"WASD / Arrows", "Move"}, {"Mouse", "Aim"}, {"Left click (hold)", "Shoot"}, {"Right click / G", "Throw grenade"},
-            {"R", "Reload"}, {"SPACE", "Dodge roll (invulnerable)"}, {"1 - 6 / Mouse wheel", "Switch weapon"}, {"Q", "Use medkit"},
+            {"R", "Reload"}, {"SPACE", "Dodge roll (invulnerable)"}, {"1 - 8 / Mouse wheel", "Switch weapon"}, {"Q", "Use medkit"},
             {"E (hold)", "Interact / rescue / sabotage"}, {"F / C", "Skills: Shockwave / Decoy Dash"}, {"ESC / P", "Pause"}, {"F11", "Maximise window"}};
     private final Screen returnTo;
 

@@ -25,21 +25,24 @@ public final class Censer extends Boss {
     private float miasmaTimer = 1.5f, miasmaTick, clock;
 
     public Censer(float x, float y, float hpMul) {
-        super("THE CENSER", "Father Aldous, hospital chaplain", BossSprite.CENSER, x, y, 30, 1300 * hpMul, 15);
+        super("THE CENSER", "Padre Anselmo, school chaplain", BossSprite.CENSER, x, y, 30, 1300 * hpMul, 15);
     }
 
+    @Override protected Color getEnergyColor() { return MIASMA_COLOR; }
     @Override protected float damageMultiplier() { return state == State.STUNNED ? 1.6f : 1f; }
 
     @Override
     protected void think(GameWorld w, float dt, float dx, float dy, float d) {
         clock += dt; stateTimer -= dt; chargeCooldown -= dt; swingCooldown -= dt;
         updateMiasma(w, dt);
+        pose().setCustom(clock * 7);                    // censer orbit angle while it whirls
+        if (miasmaOn && state != State.STUNNED) { pose().setRaise(0.85f); pose().setGlow(0.7f); }
         float frac = getHealthFraction();
         Player p = w.getPlayer();
         switch (state) {
             case CHASE:
                 chase(w, frac < 0.5f ? 92 : 74, dt, dx, dy, d);
-                if (d < getRadius() + 36 && swingCooldown <= 0) { swingCooldown = 1.1f; attackPose(0.45f); swingDelay = 0.22f; }
+                if (d < getRadius() + 36 && swingCooldown <= 0) { swingCooldown = 1.1f; perform(BossAction.THROW, 0.45f); swingDelay = 0.22f; }
                 if (swingDelay > 0) {
                     swingDelay -= dt;
                     if (swingDelay <= 0) {
@@ -48,13 +51,13 @@ public final class Censer extends Boss {
                         if (d < getRadius() + 46) p.hurt(22, getX(), getY(), DamageType.MELEE, w);
                     }
                 }
-                if (chargeCooldown <= 0 && canSeePlayer() && d < 520 && d > 110) { state = State.WINDUP; stateTimer = 0.75f; w.audio().play("roar", 0.6f, 1.3f); }
+                if (chargeCooldown <= 0 && canSeePlayer() && d < 520 && d > 110) { state = State.WINDUP; stateTimer = 0.75f; w.audio().play("roar", 0.6f, 1.3f); perform(BossAction.ROAR, 0.75f); }
                 break;
             case WINDUP:
                 attackPose(0.1f);
                 faceToward((float) Math.atan2(dy, dx), 2.5f * dt);
                 chargeX = (float) Math.cos(getAngle()); chargeY = (float) Math.sin(getAngle());
-                if (stateTimer <= 0) { state = State.CHARGE; stateTimer = 0.9f; }
+                if (stateTimer <= 0) { state = State.CHARGE; stateTimer = 0.9f; perform(BossAction.CHARGE, 0.9f); }
                 break;
             case CHARGE: {
                 int blocked = moveBody(w, chargeX * 520 * dt, chargeY * 520 * dt);
@@ -68,6 +71,7 @@ public final class Censer extends Boss {
                 break;
             }
             case STUNNED:
+                pose().setCrouch(0.7f); pose().setSpin((float) Math.sin(clock * 30) * 0.1f); pose().setMouth(0.6f);
                 if (stateTimer <= 0) { state = State.CHASE; chargeCooldown = 2.5f; }
                 break;
         }
@@ -79,7 +83,7 @@ public final class Censer extends Boss {
         if (miasmaTimer <= 0) {
             miasmaOn = !miasmaOn;
             miasmaTimer = miasmaOn ? 5.5f : (state == State.STUNNED ? 1.5f : 2.5f);
-            if (miasmaOn) { announce(w, "MIASMA", MIASMA_COLOR); w.audio().play("flame", 0.6f, 0.5f); }
+            if (miasmaOn) { announce(w, "MIASMA", MIASMA_COLOR, BossAction.CAST, 0.9f); w.audio().play("flame", 0.6f, 0.5f); }
         }
         if (!miasmaOn) return;
         if (Util.rf() < dt * 30) {

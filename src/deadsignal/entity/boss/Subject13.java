@@ -21,6 +21,8 @@ public final class Subject13 extends Boss {
         super("SUBJECT 13", "BioGen's perfect soldier", BossSprite.SUBJECT13, x, y, 22, 2200 * hpMul, 15);
     }
 
+    @Override protected Color getEnergyColor() { return new Color(100, 230, 255); }
+
     @Override
     protected void think(GameWorld w, float dt, float dx, float dy, float d) {
         stateTimer -= dt; blinkCooldown -= dt; clawCooldown -= dt; faultCooldown -= dt;
@@ -30,14 +32,14 @@ public final class Subject13 extends Boss {
             case HUNT:
                 chase(w, 165, dt, dx, dy, d);
                 setAlpha(1);
-                if (d < getRadius() + 28 && clawCooldown <= 0) { clawCooldown = 0.7f; attackPose(0.3f); clawDelay = 0.12f; }
+                if (d < getRadius() + 28 && clawCooldown <= 0) { clawCooldown = 0.7f; perform(BossAction.THROW, 0.3f); clawDelay = 0.12f; }
                 if (clawDelay > 0) { clawDelay -= dt; if (clawDelay <= 0 && d < getRadius() + 38) { p.hurt(15, getX(), getY(), DamageType.MELEE, w); w.audio().play("hit", 1f, 1.6f); } }
                 if (faultCooldown <= 0 && d < 460 && canSeePlayer()) {
-                    state = State.FAULT_WINDUP; stateTimer = 0.6f; attackPose(0.6f);
-                    announce(w, "FAULT LINE", new Color(255, 150, 60));
+                    state = State.FAULT_WINDUP; stateTimer = 0.6f;
+                    announce(w, "FAULT LINE", new Color(255, 150, 60), BossAction.SLAM, 1.1f);
                     break;
                 }
-                if (blinkCooldown <= 0 && d < 600) { state = State.FADE_OUT; stateTimer = 0.35f; w.audio().play("dash", 1f, 0.7f); }
+                if (blinkCooldown <= 0 && d < 600) { state = State.FADE_OUT; stateTimer = 0.35f; w.audio().play("dash", 1f, 0.7f); perform(BossAction.CROUCH, 0.35f); }
                 break;
             case FADE_OUT:
                 setAlpha(Math.max(0, stateTimer / 0.35f));
@@ -57,7 +59,7 @@ public final class Subject13 extends Boss {
                 float face = angleTo(p);
                 setAngle(face); dashX = (float) Math.cos(face); dashY = (float) Math.sin(face);
                 if (stateTimer <= 0) {
-                    state = State.DASH; stateTimer = 0.34f; attackPose(0.34f);
+                    state = State.DASH; stateTimer = 0.34f; perform(BossAction.CHARGE, 0.34f);
                     if (frac < 0.5f) for (int k = 0; k < 10; k++) w.addProjectile(new EnergyOrb(getX(), getY(), k / 10f * 6.28f, 300, 10, 5, new Color(110, 230, 255)));
                 }
                 break;

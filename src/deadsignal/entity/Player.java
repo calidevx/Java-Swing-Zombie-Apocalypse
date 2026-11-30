@@ -21,7 +21,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-/** Kai Navarro, the hero. Reads input, moves, shoots, rolls, heals and interacts. */
+/** Noiram Vidonia, the hero. Reads input, moves, shoots, rolls, heals and interacts. */
 public final class Player extends Creature {
     private static final float BASE_SPEED = 172, ROLL_TIME = 0.3f, ROLL_COOLDOWN = 1.05f, INTERACT_RANGE = 52;
 

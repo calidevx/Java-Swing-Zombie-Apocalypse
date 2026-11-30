@@ -9,7 +9,7 @@ import deadsignal.gfx.ParticleType;
 import java.awt.*;
 
 /**
- * A dummy wearing Kai's jacket with a blaring siren. Zombies nearby attack IT instead of the player.
+ * A dummy wearing Noiram's jacket with a blaring siren. Zombies nearby attack IT instead of the player.
  * When destroyed (or after 25 s) it detonates. A friendly Creature - another subclass of the same base.
  */
 public final class Decoy extends Creature implements LightEmitter {

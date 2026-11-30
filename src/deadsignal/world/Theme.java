@@ -3,20 +3,23 @@ package deadsignal.world;
 import deadsignal.gfx.Weather;
 
 import java.awt.Color;
+import java.util.function.Supplier;
 
 /**
  * Visual / generation settings for one environment. Fields are private and only
  * configured inside this class; everyone else gets read-only getters (encapsulation).
+ * Each theme also names the {@link MapLayout} subclass that builds its map (polymorphism).
  */
 public final class Theme {
-    public static final Theme HOSPITAL = new Theme("St. Agnes Hospital"), CITY = new Theme("Downtown"), SEWER = new Theme("Tunnels"),
-            LAB = new Theme("BioGen Labs"), MILITARY = new Theme("Fort Harlow"), INFERNO = new Theme("Ground Zero"),
-            THEATER = new Theme("The Majestic Theater");
+    public static final Theme SCHOOL = new Theme("Colegio de San Isidro"), MALL = new Theme("Gran Plaza Mall"),
+            HOSPITAL = new Theme("San Rafael General Hospital"), THEATER = new Theme("Teatro Dalisay"),
+            LAB = new Theme("BioGen Laboratories"), MILITARY = new Theme("Kampo Bagwis"),
+            CEMETERY = new Theme("Old San Isidro Church & Cemetery");
 
     private final String name;
     private int ground, ground2, road, side, floor, floor2, wall;
-    private boolean lines = true, flashlight, parks;
-    private float darkness;
+    private boolean lines = true, flashlight, parks, lightning, blackouts;
+    private float darkness, fog;
     private Color ambient;
     private int treeKind = 0, lampStyle = 0;
     private Weather.Kind weather = Weather.Kind.NONE;
@@ -24,46 +27,57 @@ public final class Theme {
     private int[] propSet = {Tile.CRATE, Tile.BARREL};
     private Color[] carColors = {new Color(150, 40, 40), new Color(40, 70, 130), new Color(180, 180, 175), new Color(60, 60, 64), new Color(170, 140, 50)};
     private float burntCars = 0.15f;
+    private Supplier<MapLayout> layout = GridLayout::new;
+    private String[] graffiti = {"TULONG", "TAKBO!"};
 
     private Theme(String name) { this.name = name; }
 
     static {
-        Theme t = HOSPITAL;
-        t.ground = Tile.GRASS; t.ground2 = Tile.DIRT; t.road = Tile.ROAD; t.side = Tile.WALK; t.floor = Tile.WTILE; t.floor2 = Tile.WTILE; t.wall = Tile.WALL_WHITE;
-        t.darkness = .34f; t.ambient = new Color(12, 14, 40); t.buildChance = .55; t.carDensity = .55; t.treeDensity = .9; t.parks = true;
-        t.propSet = new int[]{Tile.CRATE, Tile.BARREL, Tile.DESK};
-        t.carColors = new Color[]{new Color(230, 230, 225), new Color(220, 220, 215), new Color(150, 40, 40), new Color(40, 70, 130), new Color(60, 60, 64)};
+        Theme t = SCHOOL;
+        t.ground = Tile.GRASS; t.ground2 = Tile.DIRT; t.road = Tile.ROAD; t.side = Tile.CONC; t.floor = Tile.CLASSROOM; t.floor2 = Tile.CONC; t.wall = Tile.WALL_SCHOOL;
+        t.darkness = .66f; t.ambient = new Color(6, 10, 30); t.weather = Weather.Kind.RAIN; t.lightning = true; t.treeKind = 0; t.treeDensity = .8;
+        t.carColors = new Color[]{new Color(230, 190, 40), new Color(220, 180, 30), new Color(60, 60, 64)};
+        t.layout = SchoolLayout::new;
+        t.graffiti = new String[]{"TULONG", "WALANG KLASE", "NASA LIBRARY KAMI", "WAG KAYONG LALABAS", "PATAWAD PO"};
 
-        t = CITY;
-        t.ground = Tile.WALK; t.ground2 = Tile.CONC; t.road = Tile.ROAD; t.side = Tile.WALK; t.floor = Tile.WOOD; t.floor2 = Tile.CARPET; t.wall = Tile.WALL_BRICK;
-        t.darkness = .64f; t.ambient = new Color(4, 8, 28); t.buildChance = .6; t.carDensity = .9; t.treeDensity = .9; t.parks = true; t.treeKind = 1;
-        t.weather = Weather.Kind.RAIN; t.propSet = new int[]{Tile.CRATE, Tile.BARREL, Tile.DESK}; t.rubble = .3; t.burntCars = 0.3f;
+        t = MALL;
+        t.ground = Tile.MARBLE; t.ground2 = Tile.MARBLE; t.road = Tile.ROAD; t.side = Tile.WALK; t.floor = Tile.MARBLE; t.floor2 = Tile.CARPET; t.wall = Tile.WALL_MALL;
+        t.lines = false; t.darkness = .74f; t.ambient = new Color(8, 4, 20); t.blackouts = true; t.weather = Weather.Kind.DUST;
+        t.layout = MallLayout::new;
+        t.graffiti = new String[]{"SARADO NA", "NANDITO SILA", "SALE 50% OFF", "TULONG", "HUWAG BUKSAN"};
 
-        t = SEWER;
-        t.ground = Tile.SEWER; t.ground2 = Tile.RUBBLE; t.road = Tile.WATER; t.side = Tile.CONC; t.floor = Tile.CONC; t.floor2 = Tile.SEWER; t.wall = Tile.WALL_SEWER;
-        t.lines = false; t.darkness = .9f; t.ambient = new Color(0, 6, 4); t.flashlight = true; t.buildChance = .8; t.carDensity = 0; t.treeDensity = 0;
-        t.treeKind = -1; t.lampStyle = 2; t.propSet = new int[]{Tile.BARREL, Tile.CRATE, Tile.ROCK}; t.rubble = .5; t.weather = Weather.Kind.SPORES;
-
-        t = LAB;
-        t.ground = Tile.METAL; t.ground2 = Tile.CONC; t.road = Tile.METAL; t.side = Tile.METAL; t.floor = Tile.WTILE; t.floor2 = Tile.METAL; t.wall = Tile.WALL_STEEL;
-        t.lines = false; t.darkness = .5f; t.ambient = new Color(0, 10, 24); t.buildChance = .95; t.carDensity = 0; t.treeDensity = 0; t.treeKind = -1;
-        t.lampStyle = 1; t.toxic = 1; t.propSet = new int[]{Tile.TANK, Tile.DESK, Tile.CRATE, Tile.BARREL}; t.propDensity = .6;
-
-        t = MILITARY;
-        t.ground = Tile.DIRT; t.ground2 = Tile.GRASS; t.road = Tile.CONC; t.side = Tile.DIRT; t.floor = Tile.CONC; t.floor2 = Tile.METAL; t.wall = Tile.WALL_STEEL;
-        t.lines = false; t.darkness = .42f; t.ambient = new Color(30, 12, 4); t.buildChance = .45; t.carDensity = .35; t.treeDensity = .4; t.treeKind = 1;
-        t.lampStyle = 3; t.weather = Weather.Kind.DUST; t.propSet = new int[]{Tile.SANDBAG, Tile.CRATE, Tile.BARREL, Tile.SANDBAG}; t.propDensity = .7;
-        t.carColors = new Color[]{new Color(78, 88, 56), new Color(70, 78, 50), new Color(96, 92, 66)};
-
-        t = INFERNO;
-        t.ground = Tile.ASH; t.ground2 = Tile.RUBBLE; t.road = Tile.ROAD; t.side = Tile.ASH; t.floor = Tile.ASH; t.floor2 = Tile.CONC; t.wall = Tile.WALL_BURNT;
-        t.darkness = .55f; t.ambient = new Color(46, 6, 0); t.buildChance = .5; t.carDensity = .5; t.treeDensity = .5; t.treeKind = 2; t.lampStyle = 4;
-        t.weather = Weather.Kind.EMBERS; t.fire = 1; t.rubble = .6; t.burntCars = 1f; t.propSet = new int[]{Tile.ROCK, Tile.BARREL, Tile.CRATE};
+        t = HOSPITAL;
+        t.ground = Tile.WTILE; t.ground2 = Tile.WTILE; t.road = Tile.ROAD; t.side = Tile.WALK; t.floor = Tile.WTILE; t.floor2 = Tile.METAL; t.wall = Tile.WALL_WHITE;
+        t.lines = false; t.darkness = .86f; t.ambient = new Color(0, 8, 10); t.flashlight = true; t.blackouts = true; t.fog = 0.35f; t.weather = Weather.Kind.FOG;
+        t.layout = HospitalLayout::new;
+        t.carColors = new Color[]{new Color(230, 230, 225), new Color(220, 220, 215)};
+        t.graffiti = new String[]{"BAWAL PUMASOK", "MORGUE", "BUHAY PA SILA", "TULONG", "PATAY NA SILA"};
 
         t = THEATER;
         t.ground = Tile.CARPET; t.ground2 = Tile.WOOD; t.road = Tile.WOOD; t.side = Tile.CARPET; t.floor = Tile.WOOD; t.floor2 = Tile.CARPET; t.wall = Tile.WALL_BRICK;
-        t.lines = false; t.darkness = .72f; t.ambient = new Color(18, 4, 26); t.buildChance = .75; t.carDensity = 0; t.treeDensity = 0; t.treeKind = -1;
-        t.lampStyle = 5; t.weather = Weather.Kind.CONFETTI; t.propSet = new int[]{Tile.DESK, Tile.CRATE, Tile.BARREL}; t.propDensity = .5; t.rubble = .2;
+        t.lines = false; t.darkness = .74f; t.ambient = new Color(18, 4, 26); t.lampStyle = 5; t.weather = Weather.Kind.CONFETTI;
+        t.layout = TheaterLayout::new;
+        t.graffiti = new String[]{"ENCORE", "SAYAW", "WALANG TAKAS", "TULONG"};
+
+        t = LAB;
+        t.ground = Tile.METAL; t.ground2 = Tile.CONC; t.road = Tile.METAL; t.side = Tile.METAL; t.floor = Tile.WTILE; t.floor2 = Tile.METAL; t.wall = Tile.WALL_STEEL;
+        t.lines = false; t.darkness = .62f; t.ambient = new Color(0, 10, 24); t.buildChance = .95; t.carDensity = 0; t.treeDensity = 0; t.treeKind = -1;
+        t.lampStyle = 1; t.toxic = 1; t.blackouts = true; t.propSet = new int[]{Tile.TANK, Tile.DESK, Tile.CRATE, Tile.GAS_TANK, Tile.CABINET, Tile.GURNEY}; t.propDensity = .6;
+        t.graffiti = new String[]{"SUBJECT 13", "BIOHAZARD", "KASALANAN NI VILLACORTA", "TULONG"};
+
+        t = MILITARY;
+        t.ground = Tile.DIRT; t.ground2 = Tile.GRASS; t.road = Tile.CONC; t.side = Tile.DIRT; t.floor = Tile.CONC; t.floor2 = Tile.METAL; t.wall = Tile.WALL_STEEL;
+        t.lines = false; t.darkness = .55f; t.ambient = new Color(30, 12, 4); t.buildChance = .45; t.carDensity = .35; t.treeDensity = .4; t.treeKind = 1;
+        t.lampStyle = 3; t.weather = Weather.Kind.DUST; t.propSet = new int[]{Tile.SANDBAG, Tile.CRATE, Tile.GAS_TANK, Tile.SANDBAG, Tile.TENT}; t.propDensity = .7; t.fire = .3;
+        t.carColors = new Color[]{new Color(78, 88, 56), new Color(70, 78, 50), new Color(96, 92, 66)};
+        t.graffiti = new String[]{"OPERATION MALINIS", "KAMPO BAGWIS", "WALANG MATITIRA", "TULONG"};
+
+        t = CEMETERY;
+        t.ground = Tile.SOIL; t.ground2 = Tile.DIRT; t.road = Tile.GRAVEL; t.side = Tile.GRAVEL; t.floor = Tile.STONE; t.floor2 = Tile.STONE; t.wall = Tile.WALL_STONE;
+        t.lines = false; t.darkness = .8f; t.ambient = new Color(14, 0, 10); t.treeKind = 2; t.treeDensity = .6; t.lightning = true; t.fog = 0.6f;
+        t.weather = Weather.Kind.FOG; t.fire = .35; t.flashlight = true;
+        t.layout = CemeteryLayout::new;
+        t.graffiti = new String[]{"PAHINGA NA", "BUMALIK SILA", "ANG PASTOL", "PATAWAD", "TULONG"};
     }
 
     public String getName() { return name; }
@@ -77,7 +91,10 @@ public final class Theme {
     public boolean hasRoadLines() { return lines; }
     public boolean hasFlashlight() { return flashlight; }
     public boolean hasParks() { return parks; }
+    public boolean hasLightning() { return lightning; }
+    public boolean hasBlackouts() { return blackouts; }
     public float getDarkness() { return darkness; }
+    public float getFog() { return fog; }
     public Color getAmbient() { return ambient; }
     public int getTreeKind() { return treeKind; }
     public int getLampStyle() { return lampStyle; }
@@ -93,4 +110,7 @@ public final class Theme {
     public Color carColor(int i) { return carColors[i % carColors.length]; }
     public int carColorCount() { return carColors.length; }
     public float getBurntCarChance() { return burntCars; }
+    /** Tagalog messages scrawled on this map's walls and floors. */
+    public String[] getGraffiti() { return graffiti.clone(); }
+    MapLayout createLayout() { return layout.get(); }
 }

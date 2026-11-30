@@ -11,13 +11,14 @@ public final class Pistol extends Weapon {
 
     @Override public boolean hasInfiniteAmmo() { return true; }
     @Override protected Weapon newInstance() { return new Pistol(); }
+    @Override public String getDescription() { return "Reliable sidearm with endless ammo. Never leaves your side."; }
+    @Override public int[] getRatings() { return new int[]{2, 3, 3, 5}; }
+    @Override public String getTag() { return "SIDEARM"; }
 
     @Override protected void fireProjectiles(GameWorld w, float x, float y, float aim, float dmg, int shotId) {
         fireBullet(w, x, y, aim + Util.gauss() * 0.035f, 950, 0.75f, 24 * dmg, 60, 0, shotId);
     }
 
-    @Override public void drawModel(Graphics2D g) {
-        g.setColor(new Color(36, 36, 40)); g.fillRect(8, -2, 14, 4);
-        g.setColor(new Color(80, 80, 86)); g.fillRect(8, -2, 14, 1);
-    }
+    @Override public void drawModel(Graphics2D g) { WeaponArt.pistolTop(g); }
+    @Override public void drawProfile(Graphics2D g) { WeaponArt.pistolSide(g); }
 }

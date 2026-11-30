@@ -31,10 +31,32 @@ public abstract class Weapon {
     // ------------------------------------------------------------------ abstract / overridable behaviour
     /** What leaves the barrel. Every weapon is different (POLYMORPHISM). */
     protected abstract void fireProjectiles(GameWorld w, float x, float y, float aim, float damageMul, int shotId);
-    /** Draws the gun in the player's hands (local coordinates, barrel pointing to +X). */
+    /** Draws the gun in the player's hands, seen from above (local coordinates, barrel pointing to +X). */
     public abstract void drawModel(Graphics2D g);
+    /** Draws the gun from the side, inside a box of roughly x -3..58, y -15..15 (HUD, armory, rewards). */
+    public abstract void drawProfile(Graphics2D g);
+
+    /** Draws the side view centred at (cx, cy), scaled to the given width in pixels. */
+    public final void drawIcon(Graphics2D g, double cx, double cy, double width) {
+        java.awt.geom.AffineTransform at = g.getTransform();
+        Object aa = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        double s = width / 61.0;
+        g.translate(cx, cy); g.scale(s, s); g.translate(-27.5, 0);
+        drawProfile(g);
+        g.setTransform(at);
+        if (aa != null) g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa);
+    }
+    /** Seconds, for animated details like pilot lights and glowing coils. */
+    protected static double clock() { return System.nanoTime() / 1e9; }
     /** Creates a fresh instance of the same weapon type (used by {@link #copy()}). */
     protected abstract Weapon newInstance();
+    /** One-line pitch shown on the weapon-choice cards. */
+    public abstract String getDescription();
+    /** Ratings out of 5 for the armory cards: {damage, fire rate, range, ammo}. */
+    public abstract int[] getRatings();
+    /** Short label like "CLOSE RANGE" or "LEGENDARY". */
+    public String getTag() { return "STANDARD"; }
 
     public boolean hasInfiniteAmmo() { return false; }
     protected boolean countsForAccuracy() { return true; }

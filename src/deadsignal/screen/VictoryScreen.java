@@ -26,7 +26,7 @@ public final class VictoryScreen extends Screen {
         PlayerProfile p = game.getProfile();
         g.setColor(new Color(0, 0, 0, 200)); g.fillRect(0, 0, W, H);
         g.setFont(Fonts.TITLE); Util.ctext(g, "SIGNAL RESTORED", W / 2, 170, Util.alpha(new Color(120, 230, 170), (int) (255 * Math.min(1, timer / 2))));
-        g.setFont(Fonts.CINEMATIC); Util.ctext(g, "Port Meridian will live again.", W / 2, 215, new Color(230, 222, 205));
+        g.setFont(Fonts.CINEMATIC); Util.ctext(g, "San Isidro will live again.", W / 2, 215, new Color(230, 222, 205));
         String[][] rows = {
                 {"Difficulty", game.getDifficulty().getLabel()},
                 {"Total play time", String.format("%d:%02d", (int) p.getPlayTime() / 60, (int) p.getPlayTime() % 60)},

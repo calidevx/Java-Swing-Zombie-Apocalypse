@@ -4,10 +4,11 @@ import deadsignal.core.Const;
 import deadsignal.core.Util;
 
 import java.awt.*;
+import java.awt.image.BufferedImage;
 
 /** Screen-space weather: rain, embers, dust or drifting spores. */
 public final class Weather {
-    public enum Kind { NONE, RAIN, EMBERS, DUST, SPORES, CONFETTI }
+    public enum Kind { NONE, RAIN, EMBERS, DUST, SPORES, CONFETTI, FOG }
 
     private final float[][] drops = new float[170][4];
 
@@ -24,6 +25,7 @@ public final class Weather {
                 case DUST: w[0] += 40 * w[2] * dt; w[1] += (float) Math.sin(time + w[3] * 10) * 8 * dt; break;
                 case SPORES: w[1] += 18 * w[2] * dt; w[0] += (float) Math.sin(time + w[3] * 10) * 6 * dt; break;
                 case CONFETTI: w[1] += 55 * w[2] * dt; w[0] += (float) Math.sin(time * 2 + w[3] * 10) * 30 * dt; break;
+                case FOG: w[0] += (14 + 10 * w[2]) * dt; w[1] += (float) Math.sin(time * 0.3 + w[3] * 10) * 4 * dt; break;
                 default: return;
             }
             if (w[1] > H + 20) { w[1] = -20; w[0] = Util.rf(-100, W); }
@@ -34,6 +36,7 @@ public final class Weather {
     }
 
     public void render(Graphics2D g, Kind kind, float time) {
+        if (kind == Kind.FOG) { renderFog(g, time); return; }
         for (float[] w : drops) {
             switch (kind) {
                 case RAIN:
@@ -54,6 +57,23 @@ public final class Weather {
                 }
                 default: return;
             }
+        }
+    }
+
+    private static BufferedImage fogBlob;
+    /** Slow drifting banks of fog: a few big soft blobs from one cached image. */
+    private void renderFog(Graphics2D g, float time) {
+        if (fogBlob == null) {
+            fogBlob = Util.img(256, 256);
+            Graphics2D fg = fogBlob.createGraphics();
+            fg.setPaint(new RadialGradientPaint(128, 128, 128, new float[]{0, 0.5f, 1}, new Color[]{new Color(88, 94, 104, 46), new Color(80, 86, 96, 22), new Color(70, 76, 86, 0)}));
+            fg.fillRect(0, 0, 256, 256);
+            fg.dispose();
+        }
+        for (int i = 0; i < 12; i++) {
+            float[] w = drops[i];
+            float size = 260 + w[3] * 260, x = (w[0] * 1.3f) % (Const.WIDTH + size) - size / 2, y = w[1] - size / 2;
+            g.drawImage(fogBlob, (int) (x - size / 2), (int) y, (int) size, (int) (size * 0.7f), null);
         }
     }
 }
